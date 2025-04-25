@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 33% 98%;
+    --foreground: 240 10% 4%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 45%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 4%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    
+    /* Custom brand colors */
+    --primary: 210 100% 13%; /* #001F3F (navy) */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 29% 25%; /* #2C3E50 (slate) */
+    --secondary-foreground: 0 0% 100%;
+    --accent: 210 100% 43%; /* #0074D9 (bright blue) */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --ring: 210 100% 43%;
+    --radius: 0.5rem;
+    
+    /* Background */
+    --background-page: 0 0% 98%; /* #F8F9FA (light grey) */
+    
+    /* Text */
+    --text-color: 0 0% 20%; /* #333333 (dark grey) */
+    
+    /* Chart colors */
+    --chart-1: 210 100% 43%;
+    --chart-2: 210 100% 13%;
+    --chart-3: 210 29% 25%;
+    --chart-4: 0 0% 20%;
+    --chart-5: 0 0% 60%;
+  }
+
+  .dark {
+    --background: 240 10% 4%;
+    --foreground: 0 0% 98%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 65%;
+    --popover: 240 10% 4%;
+    --popover-foreground: 0 0% 98%;
+    --card: 240 10% 4%;
+    --card-foreground: 0 0% 98%;
+    --border: 240 4% 16%;
+    --input: 240 4% 16%;
+    
+    /* Custom brand colors - dark mode */
+    --primary: 210 100% 18%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 29% 30%;
+    --secondary-foreground: 0 0% 100%;
+    --accent: 210 100% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 0 0% 98%;
+    --ring: 210 100% 50%;
+    
+    /* Background */
+    --background-page: 240 10% 4%;
+    
+    /* Text */
+    --text-color: 0 0% 90%;
+    
+    /* Chart colors */
+    --chart-1: 210 100% 50%;
+    --chart-2: 210 100% 18%;
+    --chart-3: 210 29% 30%;
+    --chart-4: 0 0% 90%;
+    --chart-5: 0 0% 70%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: 'Source Sans Pro', sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Source Sans Pro', sans-serif;
+    color: hsl(var(--text-color));
+    background-color: hsl(var(--background-page));
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Merriweather', serif;
+    @apply font-serif font-bold;
+  }
+
+  p {
+    @apply leading-relaxed;
+  }
+}
+
+@layer components {
+  .nav-link {
+    @apply relative text-secondary hover:text-accent font-medium transition duration-300;
+  }
+
+  .nav-link::after {
+    content: '';
+    @apply absolute w-0 h-0.5 bg-accent bottom-[-4px] left-0 transition-all duration-300;
+  }
+
+  .nav-link:hover::after, .nav-link.active::after {
+    @apply w-full;
+  }
+
+  .publication-card {
+    @apply transition-all duration-300;
+  }
+  
+  .publication-card:hover {
+    transform: translateY(-3px);
+    @apply shadow-lg;
+  }
+}
