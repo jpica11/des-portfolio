@@ -68,17 +68,42 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
   // Handle logout
   const handleLogout = async () => {
     try {
-      await apiRequest("POST", "/api/logout");
+      // Broadcast user's offline status in chat before logging out
+      if (window.chatSocket && window.chatSocket.readyState === WebSocket.OPEN) {
+        try {
+          // Close socket cleanly
+          window.chatSocket.close(1000, "User logged out");
+        } catch (socketError) {
+          console.error("Error closing chat socket:", socketError);
+        }
+      }
+      
+      // Log out from server (clear session)
+      const response = await apiRequest("POST", "/api/logout");
+      
+      if (!response.ok) {
+        throw new Error("Logout request failed");
+      }
+      
+      // Clear any client-side auth state and invalidate queries
+      import("@/lib/queryClient").then(({ queryClient }) => {
+        queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+        queryClient.setQueryData(['/api/user'], null);
+      });
+      
+      // Show success message
       toast({
         title: "Logged out",
         description: "You have been successfully logged out",
       });
+      
+      // Redirect to login page
       navigate("/admin/login");
     } catch (error) {
       console.error("Logout error:", error);
       toast({
         title: "Logout failed",
-        description: "An error occurred during logout",
+        description: "An error occurred during logout. Try refreshing the page.",
         variant: "destructive",
       });
     }

@@ -75,6 +75,9 @@ const AdminChat = () => {
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     
+    // Store WebSocket connection in window object for logout access
+    window.chatSocket = ws;
+    
     // Connection opened
     ws.addEventListener("open", () => {
       setWsStatus('connected');
@@ -168,6 +171,11 @@ const AdminChat = () => {
       if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
         ws.close();
       }
+      
+      // Remove the WebSocket reference from window object when component unmounts
+      if (window.chatSocket === ws) {
+        window.chatSocket = undefined;
+      }
     };
   }, [user, toast]);
   
@@ -179,7 +187,12 @@ const AdminChat = () => {
   // Load chat history when available
   useEffect(() => {
     if (chatHistory) {
-      const historyMessages: ChatMessage[] = chatHistory.map(msg => ({
+      const historyMessages: ChatMessage[] = chatHistory.map((msg: {
+        userId: number;
+        username: string;
+        text: string;
+        timestamp: string;
+      }) => ({
         type: 'message',
         userId: msg.userId,
         username: msg.username,
