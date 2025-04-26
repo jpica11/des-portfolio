@@ -91,6 +91,8 @@ export function setupChatServer(app: Express, httpServer: HttpServer) {
             await storage.createChatMessage({
               userId,
               message: message.text,
+              // The following line ensures we store the username in the message for persistence
+              username: user.username
             });
           }
           
