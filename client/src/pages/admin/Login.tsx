@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,10 +14,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import { Lock, User } from "lucide-react";
+import { Lock, User, Loader2 } from "lucide-react";
 
 // Login form schema
 const loginSchema = z.object({
@@ -29,6 +30,34 @@ type LoginFormData = z.infer<typeof loginSchema>;
 const AdminLogin = () => {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  
+  // Check if user is already logged in
+  const { data: user, isLoading: userLoading } = useQuery({
+    queryKey: ['/api/user'],
+    queryFn: async () => {
+      try {
+        const res = await apiRequest('GET', '/api/user');
+        if (!res.ok) {
+          return null;
+        }
+        return await res.json();
+      } catch (error) {
+        console.error("Error checking authentication:", error);
+        return null;
+      }
+    },
+  });
+  
+  // Redirect to dashboard if already logged in
+  useEffect(() => {
+    if (user) {
+      toast({
+        title: "Already logged in",
+        description: "Redirecting to admin dashboard",
+      });
+      setLocation("/admin/dashboard");
+    }
+  }, [user, setLocation, toast]);
   
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
