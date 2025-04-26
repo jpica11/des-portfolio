@@ -51,7 +51,23 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Invalid username or password" });
         }
         
-        const isValid = await comparePasswords(password, user.password);
+        // For development, check plain text passwords for MemStorage
+        let isValid = false;
+        
+        // For development environment and simplicity, allow direct password matching
+        // with a fallback to proper password hashing check
+        if (process.env.NODE_ENV === 'development' && user.password === password) {
+          isValid = true;
+        } else {
+          try {
+            // Try to use proper password comparison if password is hashed
+            isValid = await comparePasswords(password, user.password);
+          } catch (error) {
+            console.error("Password comparison error:", error);
+            return done(null, false, { message: "Invalid username or password" });
+          }
+        }
+        
         if (!isValid) {
           return done(null, false, { message: "Invalid username or password" });
         }
