@@ -1,6 +1,6 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express } from "express";
+import { Express, Request, Response, NextFunction } from "express";
 import session from "express-session";
 import { storage } from "./storage";
 import { comparePasswords, hashPassword } from "./dbStorage";
@@ -9,7 +9,17 @@ import crypto from "crypto";
 
 declare global {
   namespace Express {
-    interface User extends User {}
+    // Define the User interface for Express
+    interface User {
+      id: number;
+      username: string;
+      password: string;
+      role: string;
+      name: string | null;
+      email: string | null;
+      created_at: Date;
+      last_login: Date | null;
+    }
   }
 }
 
@@ -166,7 +176,7 @@ export function setupAuth(app: Express) {
 }
 
 // Middleware to check if the user is authenticated and is an admin
-export function isAdmin(req: Express.Request, res: Express.Response, next: Express.NextFunction) {
+export function isAdmin(req: Request, res: Response, next: NextFunction) {
   if (!req.isAuthenticated()) {
     return res.status(401).json({ message: "Not authenticated" });
   }
