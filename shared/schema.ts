@@ -20,6 +20,8 @@ export const insertUserSchema = createInsertSchema(users).pick({
   role: true,
   name: true,
   email: true,
+  created_at: true,
+  last_login: true,
 });
 
 export const loginSchema = z.object({

@@ -108,7 +108,18 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.userIdCounter++;
-    const user: User = { ...insertUser, id };
+    
+    // Ensure all required fields are present
+    const user: User = { 
+      ...insertUser, 
+      id,
+      role: insertUser.role || 'user',
+      name: insertUser.name || null,
+      email: insertUser.email || null,
+      created_at: insertUser.created_at || new Date(),
+      last_login: insertUser.last_login || null
+    };
+    
     this.users.set(id, user);
     return user;
   }
@@ -192,8 +203,78 @@ export class MemStorage implements IStorage {
     return undefined;
   }
   
+  // User-specific operations required by auth.ts
+  async updateUserLastLogin(id: number): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (user) {
+      const updatedUser = { ...user, last_login: new Date() };
+      this.users.set(id, updatedUser);
+      return updatedUser;
+    }
+    return undefined;
+  }
+  
+  async updateUserPassword(id: number, newPassword: string): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (user) {
+      const updatedUser = { ...user, password: newPassword };
+      this.users.set(id, updatedUser);
+      return updatedUser;
+    }
+    return undefined;
+  }
+  
+  // Chat operations
+  async getChatMessages(): Promise<ChatMessage[]> {
+    return [];
+  }
+  
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    return {
+      id: 1,
+      userId: message.userId,
+      message: message.message,
+      timestamp: new Date()
+    };
+  }
+  
+  // Admin operations
+  async seedAdminUsers(): Promise<void> {
+    // Check if we already have at least one admin
+    const hasAdmin = Array.from(this.users.values()).some(user => user.role === "admin");
+    
+    if (hasAdmin) {
+      return; // Admins already exist
+    }
+    
+    // Create admin users with hashed passwords (these should be hashed in a real implementation)
+    // We'll use plain text just for demonstration purposes
+    await this.createUser({
+      username: "admin",
+      password: "Admin123!",
+      role: "admin",
+      name: "System Administrator",
+      email: "admin@example.com",
+      created_at: new Date(),
+      last_login: null
+    });
+    
+    await this.createUser({
+      username: "manager",
+      password: "Manager456!",
+      role: "admin",
+      name: "Content Manager",
+      email: "manager@example.com",
+      created_at: new Date(),
+      last_login: null
+    });
+  }
+
   // Initialize with sample data
   private initSampleData() {
+    // Seed admin users
+    this.seedAdminUsers().catch(console.error);
+    
     // Sample publications
     this.createPublication({
       title: "Quantum Dot Integration for Next-Generation Computing Architecture",
