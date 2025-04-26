@@ -174,8 +174,27 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
         <main className="flex-1">
           <div className="flex justify-between items-center p-4 border-b">
             <h1 className="text-xl font-bold">{title}</h1>
-            <div className="md:hidden">
-              {/* Mobile menu button - not implemented yet */}
+            <div className="flex items-center gap-2">
+              {/* User info */}
+              <div className="hidden md:flex items-center mr-4">
+                <div className="bg-primary text-primary-foreground rounded-full p-1 mr-2">
+                  <User className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">{user.name || user.username}</p>
+                </div>
+              </div>
+              
+              {/* Logout button, visible on all screen sizes */}
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleLogout}
+                className="flex items-center"
+              >
+                <LogOut className="h-4 w-4 mr-2" />
+                <span>Logout</span>
+              </Button>
             </div>
           </div>
           <div className="p-6">

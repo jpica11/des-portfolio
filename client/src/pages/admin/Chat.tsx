@@ -266,13 +266,23 @@ const AdminChat = () => {
                                 : 'bg-secondary text-secondary-foreground'
                             }`}
                           >
-                            <div className="flex items-center space-x-2 mb-1">
-                              <span className="text-xs font-bold">{msg.username}</span>
-                              <span className="text-xs">
+                            <div className="flex justify-between items-center mb-1">
+                              <div className="flex items-center space-x-1">
+                                <div className="bg-secondary/50 text-secondary-foreground rounded-full p-0.5">
+                                  <User className="h-3 w-3" />
+                                </div>
+                                <span className="text-xs font-bold">{msg.username}</span>
+                              </div>
+                              <span className="text-xs text-muted-foreground">
                                 {formatDistanceToNow(new Date(msg.timestamp), { addSuffix: true })}
                               </span>
                             </div>
                             <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
+                            <div className="mt-1 text-right">
+                              <span className="text-xs italic text-muted-foreground">
+                                - {isOwnMessage ? 'You' : msg.username}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       );
