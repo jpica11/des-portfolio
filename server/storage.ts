@@ -239,6 +239,7 @@ export class MemStorage implements IStorage {
     const chatMessage: ChatMessage = {
       id,
       userId: message.userId,
+      username: message.username || 'Unknown',
       message: message.message,
       timestamp: new Date()
     };

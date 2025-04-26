@@ -129,6 +129,7 @@ export type ContactFormEntry = typeof contactForm.$inferSelect;
 export const chatMessages = pgTable("chat_messages", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
+  username: varchar("username", { length: 100 }).notNull().default('Unknown'),
   message: text("message").notNull(),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
 });

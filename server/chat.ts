@@ -70,7 +70,7 @@ export function setupChatServer(app: Express, httpServer: HttpServer) {
           ws.send(JSON.stringify({
             type: 'message',
             userId: msg.userId,
-            username: '', // We don't have this info in the stored messages
+            username: msg.username || user.username, // Use stored username or current user's name
             text: msg.message,
             timestamp: msg.timestamp,
           }));
@@ -130,18 +130,15 @@ export function setupChatServer(app: Express, httpServer: HttpServer) {
       }
       
       const messages = await storage.getChatMessages();
-      const messagesWithUsernames = await Promise.all(
-        messages.map(async (msg) => {
-          const user = await storage.getUser(msg.userId);
-          return {
-            id: msg.id,
-            userId: msg.userId,
-            username: user?.username || 'Unknown',
-            text: msg.message,
-            timestamp: msg.timestamp,
-          };
-        })
-      );
+      const messagesWithUsernames = messages.map((msg) => {
+        return {
+          id: msg.id,
+          userId: msg.userId,
+          username: msg.username || 'Unknown',
+          text: msg.message,
+          timestamp: msg.timestamp,
+        };
+      });
       
       res.json(messagesWithUsernames);
     } catch (error) {
