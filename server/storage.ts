@@ -8,15 +8,26 @@ import {
   BlogPost,
   InsertBlogPost,
   ContactFormEntry,
-  InsertContactForm
+  InsertContactForm,
+  ChatMessage,
+  InsertChatMessage
 } from "@shared/schema";
+import session from "express-session";
+import createMemoryStore from "memorystore";
+
+const MemoryStore = createMemoryStore(session);
 
 // Define the storage interface with all required CRUD operations
 export interface IStorage {
+  // Session store for authentication
+  sessionStore: session.Store;
+  
   // User operations
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserPassword?(id: number, newPassword: string): Promise<User | undefined>;
+  updateUserLastLogin?(id: number): Promise<User | undefined>;
   
   // Publication operations
   getPublications(): Promise<Publication[]>;
@@ -38,10 +49,19 @@ export interface IStorage {
   getContactFormEntry(id: number): Promise<ContactFormEntry | undefined>;
   createContactFormEntry(contactForm: InsertContactForm): Promise<ContactFormEntry>;
   markContactFormEntryAsRead(id: number): Promise<ContactFormEntry | undefined>;
+  
+  // Chat operations
+  getChatMessages?(): Promise<ChatMessage[]>;
+  createChatMessage?(message: InsertChatMessage): Promise<ChatMessage>;
+  
+  // Admin operations
+  seedAdminUsers?(): Promise<void>;
 }
 
 // In-memory storage implementation
 export class MemStorage implements IStorage {
+  sessionStore: session.Store;
+  
   private users: Map<number, User>;
   private publications: Map<number, Publication>;
   private achievements: Map<number, Achievement>;
@@ -55,6 +75,10 @@ export class MemStorage implements IStorage {
   private contactFormIdCounter: number;
 
   constructor() {
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000, // Clear expired sessions every day
+    });
+    
     this.users = new Map();
     this.publications = new Map();
     this.achievements = new Map();

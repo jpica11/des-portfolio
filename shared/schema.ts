@@ -1,17 +1,41 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, varchar, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// User schema
+// User schema with role field for admin access
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  role: text("role").notNull().default("user"),
+  name: text("name"),
+  email: text("email"),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+  last_login: timestamp("last_login"),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
+  role: true,
+  name: true,
+  email: true,
+});
+
+export const loginSchema = z.object({
+  username: z.string().min(3, { message: "Username must be at least 3 characters" }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(6, { message: "Current password must be at least 6 characters" }),
+  newPassword: z.string().min(6, { message: "New password must be at least 6 characters" })
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 
+      { message: "Password must contain at least one uppercase letter, one lowercase letter, and one number" }),
+  confirmPassword: z.string().min(6, { message: "Confirm password must be at least 6 characters" }),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -98,3 +122,19 @@ export type ContactFormData = z.infer<typeof contactFormSchema>;
 export const insertContactFormSchema = createInsertSchema(contactForm).omit({ id: true, date: true, hasBeenRead: true });
 export type InsertContactForm = z.infer<typeof insertContactFormSchema>;
 export type ContactFormEntry = typeof contactForm.$inferSelect;
+
+// Chat message schema for admin chat
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  message: text("message").notNull(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
+  id: true,
+  timestamp: true,
+});
+
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;
