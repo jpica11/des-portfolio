@@ -2,8 +2,13 @@ import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { contactFormSchema } from "@shared/schema";
+import { setupAuth, isAdmin } from "./auth";
+import { setupChatServer } from "./chat";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup authentication
+  setupAuth(app);
+  
   // Publication routes
   app.get("/api/publications", async (req, res) => {
     try {
@@ -121,6 +126,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin-only routes
+  app.get("/api/admin/contact-entries", isAdmin, async (req, res) => {
+    try {
+      const entries = await storage.getContactFormEntries();
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching contact entries:", error);
+      res.status(500).json({ message: "Failed to fetch contact entries" });
+    }
+  });
+  
+  app.patch("/api/admin/contact-entries/:id/mark-read", isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid entry ID" });
+      }
+      
+      const entry = await storage.markContactFormEntryAsRead(id);
+      if (!entry) {
+        return res.status(404).json({ message: "Entry not found" });
+      }
+      
+      res.json(entry);
+    } catch (error) {
+      console.error("Error marking entry as read:", error);
+      res.status(500).json({ message: "Failed to mark entry as read" });
+    }
+  });
+  
+  // Create HTTP server
   const httpServer = createServer(app);
+  
+  // Set up WebSocket server for chat
+  setupChatServer(app, httpServer);
+  
   return httpServer;
 }

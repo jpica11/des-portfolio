@@ -187,12 +187,12 @@ export class DatabaseStorage implements IStorage {
   // Admin operations - create initial admin users
   async seedAdminUsers(): Promise<void> {
     // Check if we already have at least one admin
-    const adminCount = await db
-      .select({ count: users })
+    const adminUsers = await db
+      .select()
       .from(users)
       .where(eq(users.role, "admin"));
     
-    if (adminCount.length > 0 && adminCount[0].count > 0) {
+    if (adminUsers.length > 0) {
       return; // Admins already exist
     }
     
