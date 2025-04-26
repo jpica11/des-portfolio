@@ -225,17 +225,26 @@ export class MemStorage implements IStorage {
   }
   
   // Chat operations
+  private chatMessages: Map<number, ChatMessage> = new Map();
+  private chatIdCounter: number = 1;
+  
   async getChatMessages(): Promise<ChatMessage[]> {
-    return [];
+    return Array.from(this.chatMessages.values()).sort((a, b) => 
+      a.timestamp.getTime() - b.timestamp.getTime()
+    );
   }
   
   async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
-    return {
-      id: 1,
+    const id = this.chatIdCounter++;
+    const chatMessage: ChatMessage = {
+      id,
       userId: message.userId,
       message: message.message,
       timestamp: new Date()
     };
+    
+    this.chatMessages.set(id, chatMessage);
+    return chatMessage;
   }
   
   // Admin operations

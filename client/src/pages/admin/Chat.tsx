@@ -89,7 +89,26 @@ const AdminChat = () => {
       try {
         const message = JSON.parse(event.data) as WSMessage;
         
-        setMessages(prevMessages => [...prevMessages, message]);
+        // Check if this is a new message or a duplicate
+        setMessages(prevMessages => {
+          // For status messages, don't check if duplicate, always add
+          if (message.type === 'status') {
+            return [...prevMessages, message];
+          }
+          
+          // For chat messages, make sure it's not a duplicate
+          // Check if we already have this message (same userId, text, and timestamp)
+          const isDuplicate = prevMessages.some(
+            existingMsg => 
+              existingMsg.type === 'message' &&
+              message.type === 'message' &&
+              existingMsg.userId === message.userId && 
+              existingMsg.text === message.text &&
+              new Date(existingMsg.timestamp).getTime() === new Date(message.timestamp).getTime()
+          );
+          
+          return isDuplicate ? prevMessages : [...prevMessages, message];
+        });
         
         // Update online users list
         if (message.type === 'status') {
@@ -98,6 +117,14 @@ const AdminChat = () => {
               return [...prev, message.userId];
             } else if (message.status === 'offline') {
               return prev.filter(id => id !== message.userId);
+            }
+            return prev;
+          });
+        } else if (message.type === 'message') {
+          // Make sure the message sender is added to online users if not already there
+          setOnlineUsers(prev => {
+            if (!prev.includes(message.userId)) {
+              return [...prev, message.userId];
             }
             return prev;
           });
@@ -160,7 +187,22 @@ const AdminChat = () => {
         timestamp: new Date(msg.timestamp),
       }));
       
+      // Replace messages completely with chat history, don't append
       setMessages(historyMessages);
+      
+      // If there are messages, check for online users
+      if (historyMessages.length > 0) {
+        // Create a Set to avoid duplicates
+        const uniqueUserIds = new Set<number>();
+        
+        // Collect all unique user IDs from the messages
+        historyMessages.forEach(msg => {
+          uniqueUserIds.add(msg.userId);
+        });
+        
+        // Update online users based on unique IDs
+        setOnlineUsers(Array.from(uniqueUserIds));
+      }
     }
   }, [chatHistory]);
   
@@ -277,9 +319,9 @@ const AdminChat = () => {
                 <p className="text-sm text-muted-foreground">No users online</p>
               ) : (
                 onlineUsers.map(userId => {
-                  const username = messages.find(
-                    msg => msg.userId === userId && msg.type === 'status'
-                  )?.username || 'Unknown';
+                  // Try to find any message from this user to get their username
+                  const userMessage = messages.find(msg => msg.userId === userId);
+                  const username = userMessage?.username || 'Unknown User';
                   
                   return (
                     <div key={userId} className="flex items-center space-x-2">
