@@ -103,6 +103,18 @@ const AdminLogin = () => {
     loginMutation.mutate(data);
   };
   
+  // Show loading state while checking if user is already logged in
+  if (userLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-slate-100">
+        <div className="flex flex-col items-center">
+          <Loader2 className="h-8 w-8 animate-spin mb-4" />
+          <p>Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center justify-center min-h-screen bg-slate-100">
       <Card className="w-full max-w-md shadow-lg">

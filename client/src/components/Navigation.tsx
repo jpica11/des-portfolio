@@ -30,10 +30,8 @@ const Navigation = () => {
       <div className="container mx-auto px-6 py-4">
         <div className="flex justify-between items-center">
           <div className="flex items-center">
-            <Link href="/">
-              <a className="text-primary text-2xl md:text-3xl font-bold font-serif">
-                Dennis Szymanski, PhD
-              </a>
+            <Link href="/" className="text-primary text-2xl md:text-3xl font-bold font-serif">
+              Dennis Szymanski, PhD
             </Link>
           </div>
 
@@ -52,15 +50,15 @@ const Navigation = () => {
           {/* Desktop Navigation */}
           <nav className="hidden md:flex space-x-8">
             {navItems.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <a 
-                  className={cn(
-                    "nav-link",
-                    location === item.href && "active"
-                  )}
-                >
-                  {item.label}
-                </a>
+              <Link 
+                key={item.href} 
+                href={item.href}
+                className={cn(
+                  "nav-link",
+                  location === item.href && "active"
+                )}
+              >
+                {item.label}
               </Link>
             ))}
           </nav>
@@ -71,16 +69,16 @@ const Navigation = () => {
           <div className="md:hidden mt-4 pb-2">
             <nav className="flex flex-col space-y-4">
               {navItems.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  <a 
-                    className={cn(
-                      "text-secondary hover:text-accent font-medium transition duration-300",
-                      location === item.href && "text-accent"
-                    )}
-                    onClick={closeMobileMenu}
-                  >
-                    {item.label}
-                  </a>
+                <Link 
+                  key={item.href} 
+                  href={item.href}
+                  className={cn(
+                    "text-secondary hover:text-accent font-medium transition duration-300",
+                    location === item.href && "text-accent"
+                  )}
+                  onClick={closeMobileMenu}
+                >
+                  {item.label}
                 </Link>
               ))}
             </nav>
