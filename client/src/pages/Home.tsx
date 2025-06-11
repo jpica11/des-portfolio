@@ -18,7 +18,7 @@ const Home = () => {
                 <Button asChild size="lg" variant="default" className="bg-accent hover:bg-accent/90">
                   <Link href="/contact">Contact Me</Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary">
+                <Button asChild size="lg" variant="outline" className="border-white !text-white hover:bg-white hover:!text-primary">
                   <Link href="/research">View Research</Link>
                 </Button>
               </div>
