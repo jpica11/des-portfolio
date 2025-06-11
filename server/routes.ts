@@ -1,11 +1,53 @@
 import express, { type Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import { storage } from "./storage";
 import { contactFormSchema } from "@shared/schema";
 import { setupAuth, isAdmin } from "./auth";
 import { setupChatServer } from "./chat";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Create uploads directory if it doesn't exist
+  const uploadsDir = path.join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  // Configure multer for file uploads
+  const storage_multer = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, uploadsDir);
+    },
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname);
+      const filename = `profile-${Date.now()}${ext}`;
+      cb(null, filename);
+    }
+  });
+
+  const upload = multer({
+    storage: storage_multer,
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB limit
+    },
+    fileFilter: (req, file, cb) => {
+      const allowedTypes = /jpeg|jpg|png|gif|webp/;
+      const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+      const mimetype = allowedTypes.test(file.mimetype);
+      
+      if (mimetype && extname) {
+        return cb(null, true);
+      } else {
+        cb(new Error('Only image files are allowed'));
+      }
+    }
+  });
+
+  // Serve uploaded files statically
+  app.use('/uploads', express.static(uploadsDir));
+
   // Setup authentication
   setupAuth(app);
   
@@ -178,6 +220,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error setting site setting:", error);
       res.status(500).json({ message: "Failed to set site setting" });
+    }
+  });
+
+  // Profile picture upload endpoint
+  app.post("/api/upload-profile-picture", isAdmin, upload.single('profilePicture'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Delete old profile picture if it exists
+      const currentProfilePicture = await storage.getSiteSetting('profile_picture_url');
+      if (currentProfilePicture && currentProfilePicture.startsWith('/uploads/')) {
+        const oldFilePath = path.join(process.cwd(), currentProfilePicture);
+        if (fs.existsSync(oldFilePath)) {
+          fs.unlinkSync(oldFilePath);
+        }
+      }
+
+      // Save new profile picture URL
+      const profilePictureUrl = `/uploads/${req.file.filename}`;
+      await storage.setSiteSetting('profile_picture_url', profilePictureUrl);
+      
+      res.json({ 
+        message: "Profile picture uploaded successfully",
+        url: profilePictureUrl 
+      });
+    } catch (error) {
+      console.error("Error uploading profile picture:", error);
+      res.status(500).json({ message: "Failed to upload profile picture" });
+    }
+  });
+
+  // Delete profile picture endpoint
+  app.delete("/api/profile-picture", isAdmin, async (req, res) => {
+    try {
+      const currentProfilePicture = await storage.getSiteSetting('profile_picture_url');
+      if (currentProfilePicture && currentProfilePicture.startsWith('/uploads/')) {
+        const filePath = path.join(process.cwd(), currentProfilePicture);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      
+      await storage.setSiteSetting('profile_picture_url', '');
+      res.json({ message: "Profile picture removed successfully" });
+    } catch (error) {
+      console.error("Error removing profile picture:", error);
+      res.status(500).json({ message: "Failed to remove profile picture" });
     }
   });
   

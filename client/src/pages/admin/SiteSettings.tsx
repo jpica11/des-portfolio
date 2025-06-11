@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,38 +6,51 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Upload, X } from "lucide-react";
+import { queryClient } from "@/lib/queryClient";
+import { Upload, X, ImageIcon } from "lucide-react";
 
 const SiteSettings = () => {
   const { toast } = useToast();
-  const [imageUrl, setImageUrl] = useState("");
-  const [previewUrl, setPreviewUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: profilePicture, isLoading } = useQuery<{ key: string; value: string | null }>({
     queryKey: ["/api/site-settings/profile_picture_url"],
   });
 
-  const updateProfilePictureMutation = useMutation({
-    mutationFn: async (url: string) => {
-      const res = await apiRequest("POST", "/api/site-settings", {
-        key: "profile_picture_url",
-        value: url
+  const uploadProfilePictureMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('profilePicture', file);
+      
+      const res = await fetch("/api/upload-profile-picture", {
+        method: "POST",
+        body: formData,
       });
+      
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Upload failed");
+      }
+      
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/site-settings/profile_picture_url"] });
       toast({
-        title: "Profile picture updated",
-        description: "The profile picture has been successfully updated.",
+        title: "Profile picture uploaded",
+        description: "The profile picture has been successfully uploaded.",
       });
-      setImageUrl("");
+      setSelectedFile(null);
       setPreviewUrl("");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     },
     onError: (error: Error) => {
       toast({
-        title: "Error updating profile picture",
+        title: "Error uploading profile picture",
         description: error.message,
         variant: "destructive",
       });
@@ -46,10 +59,15 @@ const SiteSettings = () => {
 
   const removeProfilePictureMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/site-settings", {
-        key: "profile_picture_url",
-        value: ""
+      const res = await fetch("/api/profile-picture", {
+        method: "DELETE",
       });
+      
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Remove failed");
+      }
+      
       return res.json();
     },
     onSuccess: () => {
@@ -68,25 +86,53 @@ const SiteSettings = () => {
     },
   });
 
-  const handleImageUrlChange = (url: string) => {
-    setImageUrl(url);
-    setPreviewUrl(url);
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        toast({
+          title: "Invalid file type",
+          description: "Please select a valid image file (JPEG, PNG, GIF, or WebP).",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Validate file size (5MB limit)
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Please select an image smaller than 5MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setSelectedFile(file);
+      
+      // Create preview URL
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPreviewUrl(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
-  const handleUpdateProfilePicture = () => {
-    if (!imageUrl.trim()) {
-      toast({
-        title: "Invalid URL",
-        description: "Please enter a valid image URL.",
-        variant: "destructive",
-      });
-      return;
+  const handleUploadClick = () => {
+    if (selectedFile) {
+      uploadProfilePictureMutation.mutate(selectedFile);
     }
-    updateProfilePictureMutation.mutate(imageUrl.trim());
   };
 
   const handleRemoveProfilePicture = () => {
     removeProfilePictureMutation.mutate();
+  };
+
+  const handleChooseFileClick = () => {
+    fileInputRef.current?.click();
   };
 
   if (isLoading) {
@@ -145,17 +191,39 @@ const SiteSettings = () => {
             {/* Upload New Picture */}
             <div className="space-y-4">
               <div>
-                <Label htmlFor="imageUrl">Image URL</Label>
-                <Input
-                  id="imageUrl"
-                  type="url"
-                  placeholder="https://example.com/image.jpg"
-                  value={imageUrl}
-                  onChange={(e) => handleImageUrlChange(e.target.value)}
-                />
-                <p className="text-sm text-muted-foreground mt-1">
-                  Enter a direct URL to an image file (jpg, png, gif, etc.)
-                </p>
+                <Label htmlFor="fileInput">Upload Profile Picture</Label>
+                <div className="mt-2 space-y-3">
+                  <Input
+                    ref={fileInputRef}
+                    id="fileInput"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                  />
+                  
+                  <div className="flex items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleChooseFileClick}
+                      className="flex items-center gap-2"
+                    >
+                      <ImageIcon className="h-4 w-4" />
+                      Choose File
+                    </Button>
+                    
+                    {selectedFile && (
+                      <span className="text-sm text-muted-foreground">
+                        {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                      </span>
+                    )}
+                  </div>
+                  
+                  <p className="text-sm text-muted-foreground">
+                    Select an image file (JPEG, PNG, GIF, or WebP) up to 5MB
+                  </p>
+                </div>
               </div>
 
               {/* Preview */}
@@ -168,7 +236,6 @@ const SiteSettings = () => {
                         src={previewUrl} 
                         alt="Preview" 
                         className="w-full h-full object-cover"
-                        onError={() => setPreviewUrl("")}
                       />
                     </div>
                   </div>
@@ -176,10 +243,12 @@ const SiteSettings = () => {
               )}
 
               <Button
-                onClick={handleUpdateProfilePicture}
-                disabled={!imageUrl.trim() || updateProfilePictureMutation.isPending}
+                onClick={handleUploadClick}
+                disabled={!selectedFile || uploadProfilePictureMutation.isPending}
+                className="flex items-center gap-2"
               >
-                {updateProfilePictureMutation.isPending ? "Updating..." : "Update Profile Picture"}
+                <Upload className="h-4 w-4" />
+                {uploadProfilePictureMutation.isPending ? "Uploading..." : "Upload Profile Picture"}
               </Button>
             </div>
           </CardContent>
