@@ -18,9 +18,9 @@ const Home = () => {
                 <Button asChild size="lg" variant="default" className="bg-accent hover:bg-accent/90">
                   <Link href="/contact">Contact Me</Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="border-white !text-white hover:bg-white hover:!text-primary">
-                  <Link href="/research">View Research</Link>
-                </Button>
+                <Link href="/research" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-11 rounded-md px-8 border border-white bg-transparent text-white hover:bg-white hover:text-primary">
+                  View Research
+                </Link>
               </div>
             </div>
             <div className="md:w-1/2 flex justify-center">
