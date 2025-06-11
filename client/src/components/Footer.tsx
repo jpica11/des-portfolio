@@ -9,20 +9,14 @@ const Footer = () => {
             <p>&copy; {new Date().getFullYear()} Dr. Dennis Szymanski. All rights reserved.</p>
           </div>
           <div className="flex space-x-8">
-            <Link href="/privacy">
-              <a className="text-white hover:text-accent transition duration-300">
-                Privacy Policy
-              </a>
+            <Link href="/privacy" className="text-white hover:text-accent transition duration-300">
+              Privacy Policy
             </Link>
-            <Link href="/terms">
-              <a className="text-white hover:text-accent transition duration-300">
-                Terms of Use
-              </a>
+            <Link href="/terms" className="text-white hover:text-accent transition duration-300">
+              Terms of Use
             </Link>
-            <Link href="/sitemap">
-              <a className="text-white hover:text-accent transition duration-300">
-                Sitemap
-              </a>
+            <Link href="/sitemap" className="text-white hover:text-accent transition duration-300">
+              Sitemap
             </Link>
           </div>
         </div>
