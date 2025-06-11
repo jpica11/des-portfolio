@@ -10,6 +10,7 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("user"),
   name: text("name"),
   email: text("email"),
+  profile_picture_url: text("profile_picture_url"),
   created_at: timestamp("created_at").defaultNow().notNull(),
   last_login: timestamp("last_login"),
 });
@@ -141,3 +142,19 @@ export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
 
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
+
+// Site settings schema for profile picture and other site-wide settings
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  setting_key: text("setting_key").notNull().unique(),
+  setting_value: text("setting_value"),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({
+  id: true,
+  updated_at: true,
+});
+
+export type InsertSiteSetting = z.infer<typeof insertSiteSettingSchema>;
+export type SiteSetting = typeof siteSettings.$inferSelect;

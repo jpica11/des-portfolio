@@ -4,12 +4,33 @@ import { Button } from "@/components/ui/button";
 const Home = () => {
   return (
     <>
+      {/* Profile Picture Section */}
+      <section className="bg-gradient-to-b from-primary/5 to-white py-12 md:py-16">
+        <div className="container mx-auto px-6">
+          <div className="flex flex-col items-center text-center">
+            <div className="mb-6">
+              <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-secondary/20 border-4 border-primary/20 flex items-center justify-center overflow-hidden">
+                <div className="text-4xl md:text-5xl text-primary/60 font-bold">
+                  DS
+                </div>
+              </div>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-bold font-serif text-primary mb-2">
+              Dr. Dennis Szymanski
+            </h1>
+            <p className="text-lg text-secondary mb-4">
+              Material Science Researcher & Semiconductor Specialist
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="bg-primary text-white py-16 md:py-24">
         <div className="container mx-auto px-6">
           <div className="flex flex-col md:flex-row items-center">
             <div className="md:w-1/2 mb-8 md:mb-0">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-serif mb-6">
-                Material Science Researcher & Semiconductor Specialist
+                Research Excellence in Nanoscience
               </h2>
               <p className="text-lg md:text-xl opacity-90 mb-8 leading-relaxed">
                 Advancing the field of nanoscience and semiconductor development through innovative research and methodical experimentation.

@@ -56,6 +56,10 @@ export interface IStorage {
   
   // Admin operations
   seedAdminUsers?(): Promise<void>;
+  
+  // Site settings operations
+  getSiteSetting(key: string): Promise<string | null>;
+  setSiteSetting(key: string, value: string): Promise<void>;
 }
 
 // In-memory storage implementation
@@ -116,6 +120,7 @@ export class MemStorage implements IStorage {
       role: insertUser.role || 'user',
       name: insertUser.name || null,
       email: insertUser.email || null,
+      profile_picture_url: null,
       created_at: insertUser.created_at || new Date(),
       last_login: insertUser.last_login || null
     };
@@ -227,6 +232,7 @@ export class MemStorage implements IStorage {
   // Chat operations
   private chatMessages: Map<number, ChatMessage> = new Map();
   private chatIdCounter: number = 1;
+  private siteSettings: Map<string, string> = new Map();
   
   async getChatMessages(): Promise<ChatMessage[]> {
     return Array.from(this.chatMessages.values()).sort((a, b) => 
