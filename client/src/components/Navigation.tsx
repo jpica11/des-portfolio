@@ -17,11 +17,9 @@ const Navigation = () => {
   };
 
   const navItems = [
-    { href: "/about", label: "About" },
-    { href: "/research", label: "Research" },
-    { href: "/publications", label: "Publications" },
-    { href: "/achievements", label: "Achievements" },
     { href: "/blog", label: "Blog" },
+    { href: "/about", label: "About Me" },
+    { href: "/resources", label: "Resources" },
     { href: "/contact", label: "Contact" },
   ];
 

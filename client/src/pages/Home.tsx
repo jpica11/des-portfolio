@@ -52,8 +52,8 @@ const Home = () => {
                 <Button asChild size="lg" variant="default" className="bg-accent hover:bg-accent/90">
                   <Link href="/contact">Contact Me</Link>
                 </Button>
-                <Link href="/research" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-11 rounded-md px-8 border border-white bg-transparent text-white hover:bg-white hover:text-primary">
-                  View Research
+                <Link href="/resources" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-11 rounded-md px-8 border border-white bg-transparent text-white hover:bg-white hover:text-primary">
+                  View Resources
                 </Link>
               </div>
             </div>
@@ -75,33 +75,11 @@ const Home = () => {
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold font-serif text-primary">Welcome to My Academic Portfolio</h2>
             <p className="mt-4 text-lg max-w-3xl mx-auto">
-              Explore my research in Material Science, semiconductor development, and nanoscience. Discover publications, academic achievements, and professional insights.
+              Explore my work in Material Science, semiconductor development, and nanoscience. Discover insights, resources, and professional perspectives.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-white p-6 rounded-lg shadow-md text-center">
-              <div className="text-accent text-4xl mb-4">
-                <i className="fas fa-microscope"></i>
-              </div>
-              <h3 className="text-xl font-serif text-primary mb-3">Research Areas</h3>
-              <p className="mb-4">Explore my work in semiconductor development, nanomaterials, and sustainable materials research.</p>
-              <Button asChild variant="link" className="text-accent">
-                <Link href="/research">View Research <i className="fas fa-arrow-right ml-1"></i></Link>
-              </Button>
-            </div>
-
-            <div className="bg-white p-6 rounded-lg shadow-md text-center">
-              <div className="text-accent text-4xl mb-4">
-                <i className="fas fa-book-open"></i>
-              </div>
-              <h3 className="text-xl font-serif text-primary mb-3">Publications</h3>
-              <p className="mb-4">Browse through my academic publications, patents, and research contributions.</p>
-              <Button asChild variant="link" className="text-accent">
-                <Link href="/publications">View Publications <i className="fas fa-arrow-right ml-1"></i></Link>
-              </Button>
-            </div>
-
             <div className="bg-white p-6 rounded-lg shadow-md text-center">
               <div className="text-accent text-4xl mb-4">
                 <i className="fas fa-feather-alt"></i>
@@ -110,6 +88,28 @@ const Home = () => {
               <p className="mb-4">Read my latest thoughts on semiconductor technology, research methodologies, and academic insights.</p>
               <Button asChild variant="link" className="text-accent">
                 <Link href="/blog">Read Blog <i className="fas fa-arrow-right ml-1"></i></Link>
+              </Button>
+            </div>
+
+            <div className="bg-white p-6 rounded-lg shadow-md text-center">
+              <div className="text-accent text-4xl mb-4">
+                <i className="fas fa-user"></i>
+              </div>
+              <h3 className="text-xl font-serif text-primary mb-3">About Me</h3>
+              <p className="mb-4">Learn about my background, education, and journey in materials science and semiconductor research.</p>
+              <Button asChild variant="link" className="text-accent">
+                <Link href="/about">About Me <i className="fas fa-arrow-right ml-1"></i></Link>
+              </Button>
+            </div>
+
+            <div className="bg-white p-6 rounded-lg shadow-md text-center">
+              <div className="text-accent text-4xl mb-4">
+                <i className="fas fa-book-open"></i>
+              </div>
+              <h3 className="text-xl font-serif text-primary mb-3">Resources</h3>
+              <p className="mb-4">Access curated tools, databases, and resources for materials science research and academic collaboration.</p>
+              <Button asChild variant="link" className="text-accent">
+                <Link href="/resources">View Resources <i className="fas fa-arrow-right ml-1"></i></Link>
               </Button>
             </div>
           </div>
