@@ -155,6 +155,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to mark entry as read" });
     }
   });
+
+  // Site settings routes
+  app.get("/api/site-settings/:key", async (req, res) => {
+    try {
+      const value = await storage.getSiteSetting(req.params.key);
+      res.json({ key: req.params.key, value });
+    } catch (error) {
+      console.error("Error fetching site setting:", error);
+      res.status(500).json({ message: "Failed to fetch site setting" });
+    }
+  });
+
+  app.post("/api/site-settings", isAdmin, async (req, res) => {
+    try {
+      const { key, value } = req.body;
+      if (!key || value === undefined) {
+        return res.status(400).json({ message: "Key and value are required" });
+      }
+      await storage.setSiteSetting(key, value);
+      res.json({ key, value });
+    } catch (error) {
+      console.error("Error setting site setting:", error);
+      res.status(500).json({ message: "Failed to set site setting" });
+    }
+  });
   
   // Create HTTP server
   const httpServer = createServer(app);

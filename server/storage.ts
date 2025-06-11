@@ -140,7 +140,13 @@ export class MemStorage implements IStorage {
   
   async createPublication(insertPublication: InsertPublication): Promise<Publication> {
     const id = this.publicationIdCounter++;
-    const publication: Publication = { ...insertPublication, id };
+    const publication: Publication = { 
+      ...insertPublication, 
+      id,
+      pdfUrl: insertPublication.pdfUrl || null,
+      citationUrl: insertPublication.citationUrl || null,
+      doiUrl: insertPublication.doiUrl || null
+    };
     this.publications.set(id, publication);
     return publication;
   }
@@ -284,6 +290,15 @@ export class MemStorage implements IStorage {
       created_at: new Date(),
       last_login: null
     });
+  }
+
+  // Site settings operations
+  async getSiteSetting(key: string): Promise<string | null> {
+    return this.siteSettings.get(key) || null;
+  }
+
+  async setSiteSetting(key: string, value: string): Promise<void> {
+    this.siteSettings.set(key, value);
   }
 
   // Initialize with sample data

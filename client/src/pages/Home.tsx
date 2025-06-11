@@ -1,7 +1,12 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
 
 const Home = () => {
+  const { data: profilePicture } = useQuery({
+    queryKey: ["/api/site-settings/profile_picture_url"],
+  });
+
   return (
     <>
       {/* Profile Picture Section */}
@@ -10,9 +15,17 @@ const Home = () => {
           <div className="flex flex-col items-center text-center">
             <div className="mb-6">
               <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-secondary/20 border-4 border-primary/20 flex items-center justify-center overflow-hidden">
-                <div className="text-4xl md:text-5xl text-primary/60 font-bold">
-                  DS
-                </div>
+                {profilePicture?.value ? (
+                  <img 
+                    src={profilePicture.value} 
+                    alt="Dr. Dennis Szymanski" 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="text-4xl md:text-5xl text-primary/60 font-bold">
+                    DS
+                  </div>
+                )}
               </div>
             </div>
             <h1 className="text-2xl md:text-3xl font-bold font-serif text-primary mb-2">
