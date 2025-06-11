@@ -5,13 +5,13 @@
 @layer base {
   :root {
     --background: 210 33% 98%;
-    --foreground: 240 10% 4%;
+    --foreground: 0 0% 20%; /* Darker for better visibility */
     --muted: 240 5% 96%;
     --muted-foreground: 240 4% 45%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 4%;
+    --popover-foreground: 0 0% 20%; /* Darker for better visibility */
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 4%;
+    --card-foreground: 0 0% 20%; /* Darker for better visibility */
     --border: 240 6% 90%;
     --input: 240 6% 90%;
     
@@ -127,5 +127,14 @@
   .publication-card:hover {
     transform: translateY(-3px);
     @apply shadow-lg;
+  }
+
+  /* Ensure button text is always visible */
+  .btn-outline {
+    @apply border border-input bg-background text-gray-900 hover:bg-accent hover:text-accent-foreground;
+  }
+  
+  .btn-ghost {
+    @apply text-gray-900 hover:bg-accent hover:text-accent-foreground;
   }
 }
