@@ -19,6 +19,7 @@ import AdminMessages from "@/pages/admin/Messages";
 import AdminContent from "@/pages/admin/Content";
 import AdminChat from "@/pages/admin/Chat";
 import AdminSettings from "@/pages/admin/Settings";
+import SiteSettings from "@/pages/admin/SiteSettings";
 import ProtectedRoute from "@/components/admin/ProtectedRoute";
 
 function App() {
@@ -48,7 +49,7 @@ function App() {
       </Route>
       <Route path="/admin/settings">
         <ProtectedRoute>
-          <AdminSettings />
+          <SiteSettings />
         </ProtectedRoute>
       </Route>
       

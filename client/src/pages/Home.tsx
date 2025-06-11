@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 
 const Home = () => {
-  const { data: profilePicture } = useQuery({
+  const { data: profilePicture } = useQuery<{ key: string; value: string | null }>({
     queryKey: ["/api/site-settings/profile_picture_url"],
   });
 
