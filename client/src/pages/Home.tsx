@@ -16,14 +16,10 @@ const Home = () => {
               </p>
               <div className="flex flex-wrap gap-4">
                 <Button asChild size="lg" variant="default" className="bg-accent hover:bg-accent/90">
-                  <Link href="/contact">
-                    <a>Contact Me</a>
-                  </Link>
+                  <Link href="/contact">Contact Me</Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary">
-                  <Link href="/research">
-                    <a>View Research</a>
-                  </Link>
+                  <Link href="/research">View Research</Link>
                 </Button>
               </div>
             </div>
@@ -57,9 +53,7 @@ const Home = () => {
               <h3 className="text-xl font-serif text-primary mb-3">Research Areas</h3>
               <p className="mb-4">Explore my work in semiconductor development, nanomaterials, and sustainable materials research.</p>
               <Button asChild variant="link" className="text-accent">
-                <Link href="/research">
-                  <a>View Research <i className="fas fa-arrow-right ml-1"></i></a>
-                </Link>
+                <Link href="/research">View Research <i className="fas fa-arrow-right ml-1"></i></Link>
               </Button>
             </div>
 
@@ -70,9 +64,7 @@ const Home = () => {
               <h3 className="text-xl font-serif text-primary mb-3">Publications</h3>
               <p className="mb-4">Browse through my academic publications, patents, and research contributions.</p>
               <Button asChild variant="link" className="text-accent">
-                <Link href="/publications">
-                  <a>View Publications <i className="fas fa-arrow-right ml-1"></i></a>
-                </Link>
+                <Link href="/publications">View Publications <i className="fas fa-arrow-right ml-1"></i></Link>
               </Button>
             </div>
 
@@ -83,9 +75,7 @@ const Home = () => {
               <h3 className="text-xl font-serif text-primary mb-3">Blog</h3>
               <p className="mb-4">Read my latest thoughts on semiconductor technology, research methodologies, and academic insights.</p>
               <Button asChild variant="link" className="text-accent">
-                <Link href="/blog">
-                  <a>Read Blog <i className="fas fa-arrow-right ml-1"></i></a>
-                </Link>
+                <Link href="/blog">Read Blog <i className="fas fa-arrow-right ml-1"></i></Link>
               </Button>
             </div>
           </div>
