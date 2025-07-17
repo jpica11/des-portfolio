@@ -22,7 +22,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     },
     filename: (req, file, cb) => {
       const ext = path.extname(file.originalname);
-      const filename = `profile-${Date.now()}${ext}`;
+      const fieldname = req.body.type || 'profile';
+      const filename = `${fieldname}-${Date.now()}${ext}`;
       cb(null, filename);
     }
   });
@@ -269,6 +270,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing profile picture:", error);
       res.status(500).json({ message: "Failed to remove profile picture" });
+    }
+  });
+
+  // Banner image upload endpoint
+  app.post("/api/upload-banner-image", isAdmin, upload.single('bannerImage'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Delete old banner image if it exists
+      const currentBannerImage = await storage.getSiteSetting('banner_image_url');
+      if (currentBannerImage && currentBannerImage.startsWith('/uploads/')) {
+        const oldFilePath = path.join(process.cwd(), currentBannerImage);
+        if (fs.existsSync(oldFilePath)) {
+          fs.unlinkSync(oldFilePath);
+        }
+      }
+
+      // Save new banner image URL
+      const bannerImageUrl = `/uploads/${req.file.filename}`;
+      await storage.setSiteSetting('banner_image_url', bannerImageUrl);
+      
+      res.json({ 
+        message: "Banner image uploaded successfully",
+        url: bannerImageUrl 
+      });
+    } catch (error) {
+      console.error("Error uploading banner image:", error);
+      res.status(500).json({ message: "Failed to upload banner image" });
+    }
+  });
+
+  // Delete banner image endpoint
+  app.delete("/api/banner-image", isAdmin, async (req, res) => {
+    try {
+      const currentBannerImage = await storage.getSiteSetting('banner_image_url');
+      if (currentBannerImage && currentBannerImage.startsWith('/uploads/')) {
+        const filePath = path.join(process.cwd(), currentBannerImage);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      
+      await storage.setSiteSetting('banner_image_url', '');
+      res.json({ message: "Banner image removed successfully" });
+    } catch (error) {
+      console.error("Error removing banner image:", error);
+      res.status(500).json({ message: "Failed to remove banner image" });
     }
   });
   

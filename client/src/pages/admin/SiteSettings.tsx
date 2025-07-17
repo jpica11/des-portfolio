@@ -11,12 +11,20 @@ import { Upload, X, ImageIcon } from "lucide-react";
 
 const SiteSettings = () => {
   const { toast } = useToast();
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedProfileFile, setSelectedProfileFile] = useState<File | null>(null);
+  const [profilePreviewUrl, setProfilePreviewUrl] = useState<string>("");
+  const profileFileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [selectedBannerFile, setSelectedBannerFile] = useState<File | null>(null);
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState<string>("");
+  const bannerFileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: profilePicture, isLoading } = useQuery<{ key: string; value: string | null }>({
+  const { data: profilePicture, isLoading: profileLoading } = useQuery<{ key: string; value: string | null }>({
     queryKey: ["/api/site-settings/profile_picture_url"],
+  });
+
+  const { data: bannerImage, isLoading: bannerLoading } = useQuery<{ key: string; value: string | null }>({
+    queryKey: ["/api/site-settings/banner_image_url"],
   });
 
   const uploadProfilePictureMutation = useMutation({
@@ -86,7 +94,74 @@ const SiteSettings = () => {
     },
   });
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadBannerImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('bannerImage', file);
+      
+      const res = await fetch("/api/upload-banner-image", {
+        method: "POST",
+        body: formData,
+      });
+      
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Upload failed");
+      }
+      
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/site-settings/banner_image_url"] });
+      toast({
+        title: "Banner image uploaded",
+        description: "The banner image has been successfully uploaded.",
+      });
+      setSelectedBannerFile(null);
+      setBannerPreviewUrl("");
+      if (bannerFileInputRef.current) {
+        bannerFileInputRef.current.value = "";
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error uploading banner image",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const removeBannerImageMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/banner-image", {
+        method: "DELETE",
+      });
+      
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Remove failed");
+      }
+      
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/site-settings/banner_image_url"] });
+      toast({
+        title: "Banner image removed",
+        description: "The banner image has been removed.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error removing banner image",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleProfileFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       // Validate file type
@@ -110,20 +185,61 @@ const SiteSettings = () => {
         return;
       }
 
-      setSelectedFile(file);
+      setSelectedProfileFile(file);
       
       // Create preview URL
       const reader = new FileReader();
       reader.onload = (e) => {
-        setPreviewUrl(e.target?.result as string);
+        setProfilePreviewUrl(e.target?.result as string);
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleUploadClick = () => {
-    if (selectedFile) {
-      uploadProfilePictureMutation.mutate(selectedFile);
+  const handleBannerFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        toast({
+          title: "Invalid file type",
+          description: "Please select a valid image file (JPEG, PNG, GIF, or WebP).",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Validate file size (5MB limit)
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Please select an image smaller than 5MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setSelectedBannerFile(file);
+      
+      // Create preview URL
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setBannerPreviewUrl(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleUploadProfileClick = () => {
+    if (selectedProfileFile) {
+      uploadProfilePictureMutation.mutate(selectedProfileFile);
+    }
+  };
+
+  const handleUploadBannerClick = () => {
+    if (selectedBannerFile) {
+      uploadBannerImageMutation.mutate(selectedBannerFile);
     }
   };
 
@@ -131,11 +247,19 @@ const SiteSettings = () => {
     removeProfilePictureMutation.mutate();
   };
 
-  const handleChooseFileClick = () => {
-    fileInputRef.current?.click();
+  const handleRemoveBannerImage = () => {
+    removeBannerImageMutation.mutate();
   };
 
-  if (isLoading) {
+  const handleChooseProfileFileClick = () => {
+    profileFileInputRef.current?.click();
+  };
+
+  const handleChooseBannerFileClick = () => {
+    bannerFileInputRef.current?.click();
+  };
+
+  if (profileLoading || bannerLoading) {
     return (
       <AdminLayout title="Site Settings">
         <div className="flex items-center justify-center py-8">
@@ -194,11 +318,11 @@ const SiteSettings = () => {
                 <Label htmlFor="fileInput">Upload Profile Picture</Label>
                 <div className="mt-2 space-y-3">
                   <Input
-                    ref={fileInputRef}
-                    id="fileInput"
+                    ref={profileFileInputRef}
+                    id="profileFileInput"
                     type="file"
                     accept="image/*"
-                    onChange={handleFileSelect}
+                    onChange={handleProfileFileSelect}
                     className="hidden"
                   />
                   
@@ -206,16 +330,16 @@ const SiteSettings = () => {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={handleChooseFileClick}
+                      onClick={handleChooseProfileFileClick}
                       className="flex items-center gap-2"
                     >
                       <ImageIcon className="h-4 w-4" />
                       Choose File
                     </Button>
                     
-                    {selectedFile && (
+                    {selectedProfileFile && (
                       <span className="text-sm text-muted-foreground">
-                        {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                        {selectedProfileFile.name} ({(selectedProfileFile.size / 1024 / 1024).toFixed(2)} MB)
                       </span>
                     )}
                   </div>
@@ -227,13 +351,13 @@ const SiteSettings = () => {
               </div>
 
               {/* Preview */}
-              {previewUrl && (
+              {profilePreviewUrl && (
                 <div>
                   <Label className="text-sm font-medium">Preview</Label>
                   <div className="mt-2">
                     <div className="w-16 h-16 rounded-full bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden">
                       <img 
-                        src={previewUrl} 
+                        src={profilePreviewUrl} 
                         alt="Preview" 
                         className="w-full h-full object-cover"
                       />
@@ -243,12 +367,119 @@ const SiteSettings = () => {
               )}
 
               <Button
-                onClick={handleUploadClick}
-                disabled={!selectedFile || uploadProfilePictureMutation.isPending}
+                onClick={handleUploadProfileClick}
+                disabled={!selectedProfileFile || uploadProfilePictureMutation.isPending}
                 className="flex items-center gap-2"
               >
                 <Upload className="h-4 w-4" />
                 {uploadProfilePictureMutation.isPending ? "Uploading..." : "Upload Profile Picture"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Banner Image Management */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5" />
+              Banner Image Management
+            </CardTitle>
+            <CardDescription>
+              Manage the banner image displayed on the website
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Current Banner Image */}
+            <div>
+              <Label className="text-sm font-medium">Current Banner Image</Label>
+              <div className="mt-2 flex items-center gap-4">
+                <div className="w-48 h-24 bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden rounded-lg">
+                  {bannerImage?.value ? (
+                    <img 
+                      src={bannerImage.value} 
+                      alt="Current banner" 
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-sm text-primary/60 font-medium">No Banner</div>
+                  )}
+                </div>
+                {bannerImage?.value && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRemoveBannerImage}
+                    disabled={removeBannerImageMutation.isPending}
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Upload New Banner */}
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="bannerFileInput">Upload Banner Image</Label>
+                <div className="mt-2 space-y-3">
+                  <Input
+                    ref={bannerFileInputRef}
+                    id="bannerFileInput"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBannerFileSelect}
+                    className="hidden"
+                  />
+                  
+                  <div className="flex items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleChooseBannerFileClick}
+                      className="flex items-center gap-2"
+                    >
+                      <ImageIcon className="h-4 w-4" />
+                      Choose File
+                    </Button>
+                    
+                    {selectedBannerFile && (
+                      <span className="text-sm text-muted-foreground">
+                        {selectedBannerFile.name} ({(selectedBannerFile.size / 1024 / 1024).toFixed(2)} MB)
+                      </span>
+                    )}
+                  </div>
+                  
+                  <p className="text-sm text-muted-foreground">
+                    Select a banner image (JPEG, PNG, GIF, or WebP) up to 5MB. Recommended aspect ratio: 16:9 for optimal display.
+                  </p>
+                </div>
+              </div>
+
+              {/* Preview */}
+              {bannerPreviewUrl && (
+                <div>
+                  <Label className="text-sm font-medium">Preview</Label>
+                  <div className="mt-2">
+                    <div className="w-48 h-24 bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden rounded-lg">
+                      <img 
+                        src={bannerPreviewUrl} 
+                        alt="Preview" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <Button
+                onClick={handleUploadBannerClick}
+                disabled={!selectedBannerFile || uploadBannerImageMutation.isPending}
+                className="flex items-center gap-2"
+              >
+                <Upload className="h-4 w-4" />
+                {uploadBannerImageMutation.isPending ? "Uploading..." : "Upload Banner Image"}
               </Button>
             </div>
           </CardContent>
