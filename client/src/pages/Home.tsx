@@ -12,6 +12,10 @@ const Home = () => {
     queryKey: ["/api/site-settings/banner_image_url"],
   });
 
+  const { data: homepageImage } = useQuery<{ key: string; value: string | null }>({
+    queryKey: ["/api/site-settings/homepage_image_url"],
+  });
+
   const { data: pageContent } = useQuery({
     queryKey: ["/api/page-content", "home"],
     queryFn: async () => {
@@ -83,7 +87,7 @@ const Home = () => {
             </div>
             <div className="md:w-1/2 flex justify-center">
               <img 
-                src="https://images.unsplash.com/photo-1581093806997-124204d9fa9d?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" 
+                src={homepageImage?.value || "https://images.unsplash.com/photo-1581093806997-124204d9fa9d?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"} 
                 alt="Laboratory equipment for semiconductor research" 
                 className="rounded-lg shadow-xl max-w-full h-auto"
                 width="500"

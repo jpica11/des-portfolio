@@ -56,6 +56,9 @@ export class DatabaseStorage implements IStorage {
       pool, 
       createTableIfMissing: true 
     });
+    
+    // Seed admin users on startup
+    this.seedAdminUsers().catch(console.error);
   }
   
   // User operations

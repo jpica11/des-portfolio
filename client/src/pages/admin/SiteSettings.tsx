@@ -360,18 +360,18 @@ const SiteSettings = () => {
   return (
     <AdminLayout title="Site Settings">
       <div className="space-y-6">
-        {/* Profile Picture and Banner Image in the same card */}
+        {/* Profile Picture Card */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5" />
-              Image Management
+              Profile Picture
             </CardTitle>
             <CardDescription>
-              Manage your profile picture and banner image. You can crop and position images after uploading.
+              Manage your profile picture. You can crop and position images after uploading.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-8">
+          <CardContent>
             {/* Profile Picture Section */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
@@ -477,9 +477,23 @@ const SiteSettings = () => {
                 )}
               </div>
             </div>
+          </CardContent>
+        </Card>
 
+        {/* Banner Image Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5" />
+              Banner Image
+            </CardTitle>
+            <CardDescription>
+              Manage your banner image. You can crop and position images after uploading.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             {/* Banner Image Section */}
-            <div className="space-y-4 pt-6 border-t">
+            <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Upload className="h-4 w-4 text-primary" />
                 <Label className="text-base font-medium">Banner Image</Label>
@@ -580,6 +594,115 @@ const SiteSettings = () => {
                     </div>
                   </div>
                 )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Site Header & Title Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5" />
+              Site Header & Title
+            </CardTitle>
+            <CardDescription>
+              Manage your site header and homepage title text.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="siteTitle">Site Title</Label>
+                <Input
+                  id="siteTitle"
+                  placeholder="Dennis Szymanski, PhD"
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="pageTitle">Homepage Title</Label>
+                <Input
+                  id="pageTitle"
+                  placeholder="Dr. Dennis Szymanski"
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="pageSubtitle">Homepage Subtitle</Label>
+                <Input
+                  id="pageSubtitle"
+                  placeholder="Material Science Researcher & Semiconductor Specialist"
+                  className="mt-2"
+                />
+              </div>
+              <Button className="w-full">
+                Save Header Settings
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Homepage Image Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5" />
+              Homepage Image
+            </CardTitle>
+            <CardDescription>
+              Manage the main image on your homepage banner section.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Upload className="h-4 w-4 text-primary" />
+                <Label className="text-base font-medium">Homepage Image</Label>
+              </div>
+              
+              {/* Current Homepage Image */}
+              <div>
+                <Label className="text-sm font-medium">Current Homepage Image</Label>
+                <div className="mt-2 flex items-center gap-4">
+                  <div className="w-32 h-24 bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden rounded-lg">
+                    <img 
+                      src="https://images.unsplash.com/photo-1581093806997-124204d9fa9d?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" 
+                      alt="Current homepage" 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Remove
+                  </Button>
+                </div>
+              </div>
+
+              {/* Upload New Homepage Image */}
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="homepageFileInput">Upload New Homepage Image</Label>
+                  <div className="mt-2 space-y-3">
+                    <Input
+                      id="homepageFileInput"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Choose Homepage Image
+                    </Button>
+                  </div>
+                </div>
               </div>
             </div>
           </CardContent>
