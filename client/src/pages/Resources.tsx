@@ -2,8 +2,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, BookOpen, Users, Microscope, FileText, Database, Calculator } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
 
 const Resources = () => {
+  const { data: pageContent } = useQuery({
+    queryKey: ["/api/admin/page-content", "resources"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/page-content/resources");
+      if (!res.ok) {
+        throw new Error("Failed to fetch page content");
+      }
+      return res.json();
+    },
+  });
   const resourceCategories = [
     {
       title: "Research Tools & Software",
@@ -133,7 +145,7 @@ const Resources = () => {
         <div className="container mx-auto px-6">
           <div className="text-center">
             <h1 className="text-3xl md:text-4xl font-bold font-serif text-primary mb-4">
-              Research Resources
+              {pageContent?.title || "Research Resources"}
             </h1>
             <p className="text-lg text-secondary max-w-3xl mx-auto">
               A curated collection of tools, databases, and resources for materials science research, 
@@ -205,6 +217,17 @@ const Resources = () => {
           </div>
         </div>
       </section>
+
+      {/* Dynamic Content Section */}
+      {pageContent?.content && (
+        <section className="py-16">
+          <div className="container mx-auto px-6">
+            <div className="prose prose-lg max-w-none">
+              <ReactMarkdown>{pageContent.content}</ReactMarkdown>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="bg-secondary/10 py-16">
         <div className="container mx-auto px-6 text-center">

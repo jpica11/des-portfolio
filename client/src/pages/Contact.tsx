@@ -8,8 +8,20 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
 
 const Contact = () => {
+  const { data: pageContent } = useQuery({
+    queryKey: ["/api/admin/page-content", "contact"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/page-content/contact");
+      if (!res.ok) {
+        throw new Error("Failed to fetch page content");
+      }
+      return res.json();
+    },
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -48,7 +60,9 @@ const Contact = () => {
   return (
     <section id="contact" className="py-16 md:py-24 bg-primary text-white">
       <div className="container mx-auto px-6">
-        <h2 className="text-3xl font-bold font-serif mb-12 text-center">Contact Me</h2>
+        <h2 className="text-3xl font-bold font-serif mb-12 text-center">
+          {pageContent?.title || "Contact Me"}
+        </h2>
         
         <div className="flex flex-col lg:flex-row gap-12">
           <div className="lg:w-1/2">
@@ -188,6 +202,15 @@ const Contact = () => {
             </div>
           </div>
         </div>
+        
+        {/* Dynamic Content Section */}
+        {pageContent?.content && (
+          <div className="mt-16 pt-16 border-t border-white/20">
+            <div className="prose prose-lg max-w-none text-white">
+              <ReactMarkdown>{pageContent.content}</ReactMarkdown>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

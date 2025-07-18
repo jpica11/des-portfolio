@@ -1,8 +1,24 @@
+import { useQuery } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
+
 const About = () => {
+  const { data: pageContent } = useQuery({
+    queryKey: ["/api/admin/page-content", "about"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/page-content/about");
+      if (!res.ok) {
+        throw new Error("Failed to fetch page content");
+      }
+      return res.json();
+    },
+  });
+
   return (
     <section id="about" className="py-16 md:py-24 bg-white">
       <div className="container mx-auto px-6">
-        <h2 className="text-3xl font-bold font-serif text-primary mb-12 text-center">About Me</h2>
+        <h2 className="text-3xl font-bold font-serif text-primary mb-12 text-center">
+          {pageContent?.title || "About Me"}
+        </h2>
         
         <div className="flex flex-col md:flex-row gap-12 items-start">
           <div className="md:w-1/3">
@@ -72,6 +88,15 @@ const About = () => {
             </div>
           </div>
         </div>
+        
+        {/* Dynamic Content Section */}
+        {pageContent?.content && (
+          <div className="mt-16 pt-16 border-t border-gray-200">
+            <div className="prose prose-lg max-w-none">
+              <ReactMarkdown>{pageContent.content}</ReactMarkdown>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

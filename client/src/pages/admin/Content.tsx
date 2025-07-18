@@ -1,106 +1,182 @@
 import AdminLayout from "@/components/admin/AdminLayout";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BarChart, FileText, Trophy, PenTool, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import { Home, BookOpen, User, Library, Mail, Settings, Edit } from "lucide-react";
+import { Link } from "wouter";
 
 const AdminContent = () => {
+  // Fetch contact form entries
+  const { data: contactEntries = [] } = useQuery({
+    queryKey: ['/api/admin/contact-entries'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/contact-entries');
+      if (!res.ok) {
+        throw new Error('Failed to fetch contact entries');
+      }
+      return res.json();
+    },
+  });
+
+  // Fetch site settings for profile picture
+  const { data: profilePicture } = useQuery({
+    queryKey: ["/api/site-settings/profile_picture_url"],
+  });
+
+  const { data: bannerImage } = useQuery({
+    queryKey: ["/api/site-settings/banner_image_url"],
+  });
+  
+  // Calculate stats
+  const unreadMessages = contactEntries.filter(entry => !entry.hasBeenRead).length;
+  const totalMessages = contactEntries.length;
+
+  // Website pages data
+  const pages = [
+    {
+      id: 'home',
+      title: 'Homepage',
+      icon: Home,
+      description: 'Main landing page with profile introduction',
+      status: profilePicture?.value ? 'Complete' : 'Needs Profile Picture',
+      statusColor: profilePicture?.value ? 'text-green-600' : 'text-yellow-600',
+      editPath: '/admin/page-editor/home'
+    },
+    {
+      id: 'about',
+      title: 'About Me',
+      icon: User,
+      description: 'Detailed biography and credentials',
+      status: 'Active',
+      statusColor: 'text-green-600',
+      editPath: '/admin/page-editor/about'
+    },
+    {
+      id: 'blog',
+      title: 'Blog',
+      icon: BookOpen,
+      description: 'Academic insights and research updates',
+      status: 'Active',
+      statusColor: 'text-green-600',
+      editPath: '/admin/page-editor/blog'
+    },
+    {
+      id: 'resources',
+      title: 'Resources',
+      icon: Library,
+      description: 'Academic tools and research databases',
+      status: 'Active',
+      statusColor: 'text-green-600',
+      editPath: '/admin/page-editor/resources'
+    },
+    {
+      id: 'contact',
+      title: 'Contact',
+      icon: Mail,
+      description: 'Contact form and professional information',
+      status: totalMessages > 0 ? `${unreadMessages} unread` : 'No messages',
+      statusColor: unreadMessages > 0 ? 'text-blue-600' : 'text-gray-600',
+      editPath: '/admin/messages'
+    }
+  ];
+
   return (
     <AdminLayout title="Content Management">
-      <Tabs defaultValue="publications">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="publications" className="flex items-center">
-            <FileText className="mr-2 h-4 w-4" /> Publications
-          </TabsTrigger>
-          <TabsTrigger value="achievements" className="flex items-center">
-            <Trophy className="mr-2 h-4 w-4" /> Achievements
-          </TabsTrigger>
-          <TabsTrigger value="blog" className="flex items-center">
-            <PenTool className="mr-2 h-4 w-4" /> Blog Posts
-          </TabsTrigger>
-          <TabsTrigger value="stats" className="flex items-center">
-            <BarChart className="mr-2 h-4 w-4" /> Analytics
-          </TabsTrigger>
-        </TabsList>
-        
-        <div className="mt-6">
-          <Alert className="mb-6">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Content Management Coming Soon</AlertTitle>
-            <AlertDescription>
-              This feature is currently under development. Check back soon for updates.
-            </AlertDescription>
-          </Alert>
-          
-          <TabsContent value="publications">
-            <Card>
-              <CardHeader>
-                <CardTitle>Publications Management</CardTitle>
-                <CardDescription>
-                  Add, edit, or remove your academic publications
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  This functionality will allow you to manage all your research publications,
-                  including adding new ones, updating existing entries, and organizing them by category.
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="achievements">
-            <Card>
-              <CardHeader>
-                <CardTitle>Achievements Management</CardTitle>
-                <CardDescription>
-                  Add, edit, or remove your academic and professional achievements
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  This functionality will allow you to showcase your awards, grants, and other
-                  professional accomplishments with rich content and media.
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="blog">
-            <Card>
-              <CardHeader>
-                <CardTitle>Blog Post Management</CardTitle>
-                <CardDescription>
-                  Create, edit, or publish blog content
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  This functionality will include a rich text editor for creating blog posts with
-                  images, code snippets, mathematical equations, and other academic content.
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="stats">
-            <Card>
-              <CardHeader>
-                <CardTitle>Website Analytics</CardTitle>
-                <CardDescription>
-                  View site statistics and visitor data
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  This functionality will provide insights into page views, popular content,
-                  and visitor demographics to help you understand your audience.
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </div>
-      </Tabs>
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Website Pages Management</CardTitle>
+            <CardDescription>
+              Manage content for all pages on your website. Edit text, upload images, and update page content.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {pages.map(page => {
+                const Icon = page.icon;
+                return (
+                  <Card key={page.id} className="hover:shadow-md transition-shadow">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Icon className="h-5 w-5 text-primary" />
+                          <CardTitle className="text-base">{page.title}</CardTitle>
+                        </div>
+                        <span className={`text-xs font-medium ${page.statusColor}`}>
+                          {page.status}
+                        </span>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      <p className="text-sm text-muted-foreground mb-3">
+                        {page.description}
+                      </p>
+                      <Link href={page.editPath}>
+                        <Button variant="outline" size="sm" className="w-full">
+                          <Edit className="h-4 w-4 mr-2" />
+                          {page.id === 'contact' ? 'View Messages' : 'Edit Content'}
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Quick Actions</CardTitle>
+            <CardDescription>
+              Common content management tasks
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Settings className="h-4 w-4" />
+                    Site Settings
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Upload profile picture, banner image, and configure site settings
+                  </p>
+                  <Link href="/admin/settings">
+                    <Button variant="outline" size="sm" className="w-full">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Site Settings
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Mail className="h-4 w-4" />
+                    Contact Messages
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {totalMessages > 0 ? `${unreadMessages} unread messages` : 'No messages yet'}
+                  </p>
+                  <Link href="/admin/messages">
+                    <Button variant="outline" size="sm" className="w-full">
+                      <Mail className="h-4 w-4 mr-2" />
+                      View Messages
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </AdminLayout>
   );
 };
