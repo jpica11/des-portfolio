@@ -322,7 +322,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Page content management endpoints
+  // Public page content endpoints (no authentication required)
+  app.get("/api/page-content/:pageId", async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const pageContent = await storage.getPageContent(pageId);
+      
+      if (!pageContent) {
+        // Return default content structure for the page
+        const defaultContent = {
+          id: pageId,
+          title: getDefaultPageTitle(pageId),
+          subtitle: "",
+          content: getDefaultPageContent(pageId),
+          metaDescription: "",
+          customFields: {},
+          updatedAt: new Date().toISOString()
+        };
+        return res.json(defaultContent);
+      }
+      
+      res.json(pageContent);
+    } catch (error) {
+      console.error("Error fetching page content:", error);
+      res.status(500).json({ message: "Failed to fetch page content" });
+    }
+  });
+
+  // Page content management endpoints (admin only)
   app.get("/api/admin/page-content/:pageId", isAdmin, async (req, res) => {
     try {
       const { pageId } = req.params;

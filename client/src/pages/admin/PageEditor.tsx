@@ -74,7 +74,9 @@ const PageEditor = () => {
       return res.json();
     },
     onSuccess: () => {
+      // Invalidate both admin and public cache
       queryClient.invalidateQueries({ queryKey: ["/api/admin/page-content", pageId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/page-content", pageId] });
       toast({
         title: "Page updated",
         description: "The page content has been successfully updated.",

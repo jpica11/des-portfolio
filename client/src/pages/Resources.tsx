@@ -7,9 +7,9 @@ import ReactMarkdown from "react-markdown";
 
 const Resources = () => {
   const { data: pageContent } = useQuery({
-    queryKey: ["/api/admin/page-content", "resources"],
+    queryKey: ["/api/page-content", "resources"],
     queryFn: async () => {
-      const res = await fetch("/api/admin/page-content/resources");
+      const res = await fetch("/api/page-content/resources");
       if (!res.ok) {
         throw new Error("Failed to fetch page content");
       }

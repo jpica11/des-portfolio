@@ -13,9 +13,9 @@ const Home = () => {
   });
 
   const { data: pageContent } = useQuery({
-    queryKey: ["/api/admin/page-content", "home"],
+    queryKey: ["/api/page-content", "home"],
     queryFn: async () => {
-      const res = await fetch("/api/admin/page-content/home");
+      const res = await fetch("/api/page-content/home");
       if (!res.ok) {
         throw new Error("Failed to fetch page content");
       }
