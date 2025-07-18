@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,16 +7,44 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
-import { Upload, X, ImageIcon } from "lucide-react";
+import { Upload, X, ImageIcon, RotateCw } from "lucide-react";
+import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
+
+// Helper function to create a crop for images
+function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: number) {
+  return centerCrop(
+    makeAspectCrop(
+      {
+        unit: '%',
+        width: 90,
+      },
+      aspect,
+      mediaWidth,
+      mediaHeight
+    ),
+    mediaWidth,
+    mediaHeight
+  );
+}
 
 const SiteSettings = () => {
   const { toast } = useToast();
+  
+  // Profile picture states
   const [selectedProfileFile, setSelectedProfileFile] = useState<File | null>(null);
   const [profilePreviewUrl, setProfilePreviewUrl] = useState<string>("");
+  const [profileCrop, setProfileCrop] = useState<Crop>();
+  const [profileImageRef, setProfileImageRef] = useState<HTMLImageElement | null>(null);
+  const [showProfileCrop, setShowProfileCrop] = useState(false);
   const profileFileInputRef = useRef<HTMLInputElement>(null);
   
+  // Banner image states
   const [selectedBannerFile, setSelectedBannerFile] = useState<File | null>(null);
   const [bannerPreviewUrl, setBannerPreviewUrl] = useState<string>("");
+  const [bannerCrop, setBannerCrop] = useState<Crop>();
+  const [bannerImageRef, setBannerImageRef] = useState<HTMLImageElement | null>(null);
+  const [showBannerCrop, setShowBannerCrop] = useState(false);
   const bannerFileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: profilePicture, isLoading: profileLoading } = useQuery<{ key: string; value: string | null }>({
@@ -26,6 +54,42 @@ const SiteSettings = () => {
   const { data: bannerImage, isLoading: bannerLoading } = useQuery<{ key: string; value: string | null }>({
     queryKey: ["/api/site-settings/banner_image_url"],
   });
+
+  // Crop canvas helper
+  const getCroppedImg = useCallback((image: HTMLImageElement, crop: Crop): Promise<Blob> => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) {
+      throw new Error('Could not get canvas context');
+    }
+
+    const scaleX = image.naturalWidth / image.width;
+    const scaleY = image.naturalHeight / image.height;
+    canvas.width = crop.width * scaleX;
+    canvas.height = crop.height * scaleY;
+
+    ctx.drawImage(
+      image,
+      crop.x * scaleX,
+      crop.y * scaleY,
+      crop.width * scaleX,
+      crop.height * scaleY,
+      0,
+      0,
+      crop.width * scaleX,
+      crop.height * scaleY
+    );
+
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          throw new Error('Failed to create blob from canvas');
+        }
+        resolve(blob);
+      }, 'image/jpeg', 0.95);
+    });
+  }, []);
 
   const uploadProfilePictureMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -50,10 +114,11 @@ const SiteSettings = () => {
         title: "Profile picture uploaded",
         description: "The profile picture has been successfully uploaded.",
       });
-      setSelectedFile(null);
-      setPreviewUrl("");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+      setSelectedProfileFile(null);
+      setProfilePreviewUrl("");
+      setShowProfileCrop(false);
+      if (profileFileInputRef.current) {
+        profileFileInputRef.current.value = "";
       }
     },
     onError: (error: Error) => {
@@ -119,6 +184,7 @@ const SiteSettings = () => {
       });
       setSelectedBannerFile(null);
       setBannerPreviewUrl("");
+      setShowBannerCrop(false);
       if (bannerFileInputRef.current) {
         bannerFileInputRef.current.value = "";
       }
@@ -191,6 +257,7 @@ const SiteSettings = () => {
       const reader = new FileReader();
       reader.onload = (e) => {
         setProfilePreviewUrl(e.target?.result as string);
+        setShowProfileCrop(true);
       };
       reader.readAsDataURL(file);
     }
@@ -226,38 +293,59 @@ const SiteSettings = () => {
       const reader = new FileReader();
       reader.onload = (e) => {
         setBannerPreviewUrl(e.target?.result as string);
+        setShowBannerCrop(true);
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleUploadProfileClick = () => {
-    if (selectedProfileFile) {
+  const handleUploadProfileClick = async () => {
+    if (selectedProfileFile && profileImageRef && profileCrop) {
+      try {
+        const croppedBlob = await getCroppedImg(profileImageRef, profileCrop);
+        const croppedFile = new File([croppedBlob], selectedProfileFile.name, { type: 'image/jpeg' });
+        uploadProfilePictureMutation.mutate(croppedFile);
+      } catch (error) {
+        toast({
+          title: "Error processing image",
+          description: "Failed to crop the image. Please try again.",
+          variant: "destructive",
+        });
+      }
+    } else if (selectedProfileFile) {
       uploadProfilePictureMutation.mutate(selectedProfileFile);
     }
   };
 
-  const handleUploadBannerClick = () => {
-    if (selectedBannerFile) {
+  const handleUploadBannerClick = async () => {
+    if (selectedBannerFile && bannerImageRef && bannerCrop) {
+      try {
+        const croppedBlob = await getCroppedImg(bannerImageRef, bannerCrop);
+        const croppedFile = new File([croppedBlob], selectedBannerFile.name, { type: 'image/jpeg' });
+        uploadBannerImageMutation.mutate(croppedFile);
+      } catch (error) {
+        toast({
+          title: "Error processing image",
+          description: "Failed to crop the image. Please try again.",
+          variant: "destructive",
+        });
+      }
+    } else if (selectedBannerFile) {
       uploadBannerImageMutation.mutate(selectedBannerFile);
     }
   };
 
-  const handleRemoveProfilePicture = () => {
-    removeProfilePictureMutation.mutate();
-  };
+  const onProfileImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { width, height } = e.currentTarget;
+    setProfileImageRef(e.currentTarget);
+    setProfileCrop(centerAspectCrop(width, height, 1)); // Square aspect ratio for profile
+  }, []);
 
-  const handleRemoveBannerImage = () => {
-    removeBannerImageMutation.mutate();
-  };
-
-  const handleChooseProfileFileClick = () => {
-    profileFileInputRef.current?.click();
-  };
-
-  const handleChooseBannerFileClick = () => {
-    bannerFileInputRef.current?.click();
-  };
+  const onBannerImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { width, height } = e.currentTarget;
+    setBannerImageRef(e.currentTarget);
+    setBannerCrop(centerAspectCrop(width, height, 16 / 9)); // 16:9 aspect ratio for banner
+  }, []);
 
   if (profileLoading || bannerLoading) {
     return (
@@ -272,215 +360,227 @@ const SiteSettings = () => {
   return (
     <AdminLayout title="Site Settings">
       <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5" />
-              Profile Picture Management
-            </CardTitle>
-            <CardDescription>
-              Manage the profile picture displayed on the homepage
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Current Profile Picture */}
-            <div>
-              <Label className="text-sm font-medium">Current Profile Picture</Label>
-              <div className="mt-2 flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden">
-                  {profilePicture?.value ? (
-                    <img 
-                      src={profilePicture.value} 
-                      alt="Current profile" 
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="text-lg text-primary/60 font-bold">DS</div>
-                  )}
-                </div>
-                {profilePicture?.value && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleRemoveProfilePicture}
-                    disabled={removeProfilePictureMutation.isPending}
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    Remove
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Upload New Picture */}
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="fileInput">Upload Profile Picture</Label>
-                <div className="mt-2 space-y-3">
-                  <Input
-                    ref={profileFileInputRef}
-                    id="profileFileInput"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleProfileFileSelect}
-                    className="hidden"
-                  />
-                  
-                  <div className="flex items-center gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleChooseProfileFileClick}
-                      className="flex items-center gap-2"
-                    >
-                      <ImageIcon className="h-4 w-4" />
-                      Choose File
-                    </Button>
-                    
-                    {selectedProfileFile && (
-                      <span className="text-sm text-muted-foreground">
-                        {selectedProfileFile.name} ({(selectedProfileFile.size / 1024 / 1024).toFixed(2)} MB)
-                      </span>
-                    )}
-                  </div>
-                  
-                  <p className="text-sm text-muted-foreground">
-                    Select an image file (JPEG, PNG, GIF, or WebP) up to 5MB
-                  </p>
-                </div>
-              </div>
-
-              {/* Preview */}
-              {profilePreviewUrl && (
-                <div>
-                  <Label className="text-sm font-medium">Preview</Label>
-                  <div className="mt-2">
-                    <div className="w-16 h-16 rounded-full bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden">
-                      <img 
-                        src={profilePreviewUrl} 
-                        alt="Preview" 
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <Button
-                onClick={handleUploadProfileClick}
-                disabled={!selectedProfileFile || uploadProfilePictureMutation.isPending}
-                className="flex items-center gap-2"
-              >
-                <Upload className="h-4 w-4" />
-                {uploadProfilePictureMutation.isPending ? "Uploading..." : "Upload Profile Picture"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Banner Image Management */}
+        {/* Profile Picture and Banner Image in the same card */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5" />
-              Banner Image Management
+              Image Management
             </CardTitle>
             <CardDescription>
-              Manage the banner image displayed on the website
+              Manage your profile picture and banner image. You can crop and position images after uploading.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Current Banner Image */}
-            <div>
-              <Label className="text-sm font-medium">Current Banner Image</Label>
-              <div className="mt-2 flex items-center gap-4">
-                <div className="w-48 h-24 bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden rounded-lg">
-                  {bannerImage?.value ? (
-                    <img 
-                      src={bannerImage.value} 
-                      alt="Current banner" 
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="text-sm text-primary/60 font-medium">No Banner</div>
+          <CardContent className="space-y-8">
+            {/* Profile Picture Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Upload className="h-4 w-4 text-primary" />
+                <Label className="text-base font-medium">Profile Picture</Label>
+              </div>
+              
+              {/* Current Profile Picture */}
+              <div>
+                <Label className="text-sm font-medium">Current Profile Picture</Label>
+                <div className="mt-2 flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden">
+                    {profilePicture?.value ? (
+                      <img 
+                        src={profilePicture.value} 
+                        alt="Current profile" 
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-lg text-primary/60 font-bold">DS</div>
+                    )}
+                  </div>
+                  {profilePicture?.value && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => removeProfilePictureMutation.mutate()}
+                      disabled={removeProfilePictureMutation.isPending}
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Remove
+                    </Button>
                   )}
                 </div>
-                {bannerImage?.value && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleRemoveBannerImage}
-                    disabled={removeBannerImageMutation.isPending}
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    Remove
-                  </Button>
+              </div>
+
+              {/* Upload New Profile Picture */}
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="profileFileInput">Upload New Profile Picture</Label>
+                  <div className="mt-2 space-y-3">
+                    <Input
+                      ref={profileFileInputRef}
+                      id="profileFileInput"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfileFileSelect}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => profileFileInputRef.current?.click()}
+                      className="w-full"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Choose Profile Picture
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Profile Picture Preview and Crop */}
+                {profilePreviewUrl && showProfileCrop && (
+                  <div className="space-y-4">
+                    <div className="border rounded-lg p-4">
+                      <Label className="text-sm font-medium">Crop Profile Picture</Label>
+                      <div className="mt-2 max-w-md mx-auto">
+                        <ReactCrop
+                          crop={profileCrop}
+                          onChange={(c) => setProfileCrop(c)}
+                          aspect={1}
+                          circularCrop
+                        >
+                          <img
+                            src={profilePreviewUrl}
+                            alt="Profile preview"
+                            onLoad={onProfileImageLoad}
+                            className="max-w-full h-auto"
+                          />
+                        </ReactCrop>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleUploadProfileClick}
+                        disabled={uploadProfilePictureMutation.isPending}
+                        className="flex-1"
+                      >
+                        {uploadProfilePictureMutation.isPending ? "Uploading..." : "Upload Profile Picture"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowProfileCrop(false);
+                          setProfilePreviewUrl("");
+                          setSelectedProfileFile(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
 
-            {/* Upload New Banner */}
-            <div className="space-y-4">
+            {/* Banner Image Section */}
+            <div className="space-y-4 pt-6 border-t">
+              <div className="flex items-center gap-2">
+                <Upload className="h-4 w-4 text-primary" />
+                <Label className="text-base font-medium">Banner Image</Label>
+              </div>
+              
+              {/* Current Banner Image */}
               <div>
-                <Label htmlFor="bannerFileInput">Upload Banner Image</Label>
-                <div className="mt-2 space-y-3">
-                  <Input
-                    ref={bannerFileInputRef}
-                    id="bannerFileInput"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleBannerFileSelect}
-                    className="hidden"
-                  />
-                  
-                  <div className="flex items-center gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleChooseBannerFileClick}
-                      className="flex items-center gap-2"
-                    >
-                      <ImageIcon className="h-4 w-4" />
-                      Choose File
-                    </Button>
-                    
-                    {selectedBannerFile && (
-                      <span className="text-sm text-muted-foreground">
-                        {selectedBannerFile.name} ({(selectedBannerFile.size / 1024 / 1024).toFixed(2)} MB)
-                      </span>
+                <Label className="text-sm font-medium">Current Banner Image</Label>
+                <div className="mt-2 flex items-center gap-4">
+                  <div className="w-32 h-18 bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden rounded-lg">
+                    {bannerImage?.value ? (
+                      <img 
+                        src={bannerImage.value} 
+                        alt="Current banner" 
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-sm text-primary/60 font-bold">No Banner</div>
                     )}
                   </div>
-                  
-                  <p className="text-sm text-muted-foreground">
-                    Select a banner image (JPEG, PNG, GIF, or WebP) up to 5MB. Recommended aspect ratio: 16:9 for optimal display.
-                  </p>
+                  {bannerImage?.value && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => removeBannerImageMutation.mutate()}
+                      disabled={removeBannerImageMutation.isPending}
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Remove
+                    </Button>
+                  )}
                 </div>
               </div>
 
-              {/* Preview */}
-              {bannerPreviewUrl && (
+              {/* Upload New Banner Image */}
+              <div className="space-y-4">
                 <div>
-                  <Label className="text-sm font-medium">Preview</Label>
-                  <div className="mt-2">
-                    <div className="w-48 h-24 bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden rounded-lg">
-                      <img 
-                        src={bannerPreviewUrl} 
-                        alt="Preview" 
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
+                  <Label htmlFor="bannerFileInput">Upload New Banner Image</Label>
+                  <div className="mt-2 space-y-3">
+                    <Input
+                      ref={bannerFileInputRef}
+                      id="bannerFileInput"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBannerFileSelect}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => bannerFileInputRef.current?.click()}
+                      className="w-full"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Choose Banner Image
+                    </Button>
                   </div>
                 </div>
-              )}
 
-              <Button
-                onClick={handleUploadBannerClick}
-                disabled={!selectedBannerFile || uploadBannerImageMutation.isPending}
-                className="flex items-center gap-2"
-              >
-                <Upload className="h-4 w-4" />
-                {uploadBannerImageMutation.isPending ? "Uploading..." : "Upload Banner Image"}
-              </Button>
+                {/* Banner Image Preview and Crop */}
+                {bannerPreviewUrl && showBannerCrop && (
+                  <div className="space-y-4">
+                    <div className="border rounded-lg p-4">
+                      <Label className="text-sm font-medium">Crop Banner Image</Label>
+                      <div className="mt-2 max-w-2xl mx-auto">
+                        <ReactCrop
+                          crop={bannerCrop}
+                          onChange={(c) => setBannerCrop(c)}
+                          aspect={16 / 9}
+                        >
+                          <img
+                            src={bannerPreviewUrl}
+                            alt="Banner preview"
+                            onLoad={onBannerImageLoad}
+                            className="max-w-full h-auto"
+                          />
+                        </ReactCrop>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleUploadBannerClick}
+                        disabled={uploadBannerImageMutation.isPending}
+                        className="flex-1"
+                      >
+                        {uploadBannerImageMutation.isPending ? "Uploading..." : "Upload Banner Image"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowBannerCrop(false);
+                          setBannerPreviewUrl("");
+                          setSelectedBannerFile(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
