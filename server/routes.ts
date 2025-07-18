@@ -321,6 +321,137 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to remove banner image" });
     }
   });
+
+  // Page content management endpoints
+  app.get("/api/admin/page-content/:pageId", isAdmin, async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const pageContent = await storage.getPageContent(pageId);
+      
+      if (!pageContent) {
+        // Return default content structure for the page
+        const defaultContent = {
+          id: pageId,
+          title: getDefaultPageTitle(pageId),
+          subtitle: "",
+          content: getDefaultPageContent(pageId),
+          metaDescription: "",
+          customFields: {},
+          updatedAt: new Date().toISOString()
+        };
+        return res.json(defaultContent);
+      }
+      
+      res.json(pageContent);
+    } catch (error) {
+      console.error("Error fetching page content:", error);
+      res.status(500).json({ message: "Failed to fetch page content" });
+    }
+  });
+
+  app.put("/api/admin/page-content/:pageId", isAdmin, async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const { title, subtitle, content, metaDescription, customFields } = req.body;
+      
+      const pageContent = {
+        id: pageId,
+        title,
+        subtitle,
+        content,
+        metaDescription,
+        customFields: customFields || {},
+        updatedAt: new Date().toISOString()
+      };
+      
+      await storage.setPageContent(pageId, pageContent);
+      res.json({ message: "Page content updated successfully", pageContent });
+    } catch (error) {
+      console.error("Error updating page content:", error);
+      res.status(500).json({ message: "Failed to update page content" });
+    }
+  });
+
+  function getDefaultPageTitle(pageId: string): string {
+    const titles = {
+      home: "Welcome to Dennis Szymanski's Portfolio",
+      about: "About Dr. Dennis Szymanski",
+      blog: "Academic Blog & Insights",
+      resources: "Research Resources & Tools",
+    };
+    return titles[pageId as keyof typeof titles] || "Page";
+  }
+
+  function getDefaultPageContent(pageId: string): string {
+    const content = {
+      home: `# Welcome to My Academic Portfolio
+
+I am Dennis Szymanski, a Material Science researcher specializing in semiconductor development and nanoscience. This website showcases my academic work, research contributions, and professional insights.
+
+## Research Focus
+- Advanced semiconductor materials
+- Nanoscale engineering
+- Material characterization techniques
+- Innovation in electronic materials
+
+Explore my work through the various sections of this site, including my research publications, academic resources, and professional blog.`,
+      
+      about: `# About Dr. Dennis Szymanski
+
+## Academic Background
+Dr. Dennis Szymanski is a distinguished researcher in the field of Material Science, with a particular focus on semiconductor development and nanoscience applications.
+
+## Research Interests
+- Advanced semiconductor materials
+- Nanoscale engineering and fabrication
+- Material characterization and analysis
+- Electronic materials innovation
+
+## Professional Experience
+[Add your professional experience here]
+
+## Education
+[Add your educational background here]
+
+## Publications & Achievements
+[Add your notable publications and achievements here]`,
+      
+      blog: `# Academic Blog & Research Insights
+
+Welcome to my academic blog where I share insights, research updates, and thoughts on the latest developments in materials science and semiconductor technology.
+
+## Recent Topics
+- Advances in nanoscale materials
+- Semiconductor fabrication techniques
+- Research methodologies and best practices
+- Industry trends and innovations
+
+Stay tuned for regular updates and in-depth analyses of cutting-edge research in materials science.`,
+      
+      resources: `# Research Resources & Academic Tools
+
+This page contains a curated collection of essential resources for materials science research, academic databases, and professional tools.
+
+## Research Databases
+- Material science journals and publications
+- Academic conference proceedings
+- Research collaboration platforms
+
+## Professional Tools
+- Simulation and modeling software
+- Data analysis tools
+- Laboratory equipment resources
+
+## Educational Resources
+- Course materials and curricula
+- Training programs and workshops
+- Professional development opportunities
+
+These resources are regularly updated to reflect the latest developments in the field.`
+    };
+    
+    return content[pageId as keyof typeof content] || "# Page Content\n\nAdd your content here.";
+  }
   
   // Create HTTP server
   const httpServer = createServer(app);

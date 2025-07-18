@@ -1,10 +1,26 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
 
 const Home = () => {
   const { data: profilePicture } = useQuery<{ key: string; value: string | null }>({
     queryKey: ["/api/site-settings/profile_picture_url"],
+  });
+
+  const { data: bannerImage } = useQuery<{ key: string; value: string | null }>({
+    queryKey: ["/api/site-settings/banner_image_url"],
+  });
+
+  const { data: pageContent } = useQuery({
+    queryKey: ["/api/admin/page-content", "home"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/page-content/home");
+      if (!res.ok) {
+        throw new Error("Failed to fetch page content");
+      }
+      return res.json();
+    },
   });
 
   return (
@@ -29,17 +45,25 @@ const Home = () => {
               </div>
             </div>
             <h1 className="text-2xl md:text-3xl font-bold font-serif text-primary mb-2">
-              Dr. Dennis Szymanski
+              {pageContent?.title || "Dr. Dennis Szymanski"}
             </h1>
             <p className="text-lg text-secondary mb-4">
-              Material Science Researcher & Semiconductor Specialist
+              {pageContent?.subtitle || "Material Science Researcher & Semiconductor Specialist"}
             </p>
           </div>
         </div>
       </section>
 
-      <section className="bg-primary text-white py-16 md:py-24">
-        <div className="container mx-auto px-6">
+      {/* Banner Section */}
+      <section 
+        className="bg-primary text-white py-16 md:py-24 relative overflow-hidden"
+        style={bannerImage?.value ? {
+          backgroundImage: `linear-gradient(rgba(0, 31, 63, 0.8), rgba(0, 31, 63, 0.8)), url(${bannerImage.value})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        } : {}}
+      >
+        <div className="container mx-auto px-6 relative z-10">
           <div className="flex flex-col md:flex-row items-center">
             <div className="md:w-1/2 mb-8 md:mb-0">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold font-serif mb-6">
@@ -69,6 +93,17 @@ const Home = () => {
           </div>
         </div>
       </section>
+
+      {/* Dynamic Content Section */}
+      {pageContent?.content && (
+        <section className="py-16">
+          <div className="container mx-auto px-6">
+            <div className="prose prose-lg max-w-none">
+              <ReactMarkdown>{pageContent.content}</ReactMarkdown>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="py-16">
         <div className="container mx-auto px-6">

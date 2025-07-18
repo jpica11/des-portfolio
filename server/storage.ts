@@ -60,6 +60,10 @@ export interface IStorage {
   // Site settings operations
   getSiteSetting(key: string): Promise<string | null>;
   setSiteSetting(key: string, value: string): Promise<void>;
+
+  // Page content management
+  getPageContent(pageId: string): Promise<any | null>;
+  setPageContent(pageId: string, content: any): Promise<void>;
 }
 
 // In-memory storage implementation
@@ -71,6 +75,7 @@ export class MemStorage implements IStorage {
   private achievements: Map<number, Achievement>;
   private blogPosts: Map<number, BlogPost>;
   private contactFormEntries: Map<number, ContactFormEntry>;
+  private pageContent: Map<string, any>;
   
   private userIdCounter: number;
   private publicationIdCounter: number;
@@ -88,6 +93,7 @@ export class MemStorage implements IStorage {
     this.achievements = new Map();
     this.blogPosts = new Map();
     this.contactFormEntries = new Map();
+    this.pageContent = new Map();
     
     this.userIdCounter = 1;
     this.publicationIdCounter = 1;
@@ -535,6 +541,15 @@ The next decade will be crucial in translating laboratory discoveries into comme
       date: new Date("2023-03-18T00:00:00Z"),
       categories: ["Nanomaterials", "Electronics", "Quantum Dots"]
     });
+  }
+
+  // Page content management methods
+  async getPageContent(pageId: string): Promise<any | null> {
+    return this.pageContent.get(pageId) || null;
+  }
+
+  async setPageContent(pageId: string, content: any): Promise<void> {
+    this.pageContent.set(pageId, content);
   }
 }
 
