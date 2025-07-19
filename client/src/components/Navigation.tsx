@@ -55,8 +55,8 @@ const Navigation = () => {
 
   return (
     <>
-      {/* Top Header - Lighter Blue with Social Media Icons */}
-      <div className="bg-blue-400 text-white py-2">
+      {/* Top Header - Darker Blue with Social Media Icons */}
+      <div className="bg-blue-600 text-white py-2">
         <div className="container mx-auto px-6">
           <div className="flex justify-end items-center gap-4">
             {Object.entries(socialLinks || {}).map(([platform, url]) => {
