@@ -33,7 +33,7 @@ const Home = () => {
       <section 
         className="py-12 md:py-16 relative overflow-hidden"
         style={bannerImage?.value ? {
-          backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)), url(${bannerImage.value})`,
+          backgroundImage: `url(${bannerImage.value})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         } : {
