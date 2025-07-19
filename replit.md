@@ -92,9 +92,16 @@ Preferred communication style: Simple, everyday language.
 - **File Storage**: Local filesystem for uploaded images
 
 ### Production Considerations
-- Session store configured for PostgreSQL persistence
-- File uploads stored in local `uploads` directory
-- WebSocket server runs on same port as HTTP server
-- Built for Node.js environment with ES modules
+- **Database Storage**: Now using PostgreSQL for persistent content across deployments
+- **Session Store**: PostgreSQL session store for authentication persistence
+- **File Storage**: Local filesystem for uploaded images
+- **WebSocket**: Server runs on same port as HTTP server
+- **Built**: For Node.js environment with ES modules
+
+### Recent Changes (January 2025)
+- **Header Enhancement**: Added dual-header design with sticky main header and social media top bar
+- **Database Persistence**: Switched from MemStorage to DatabaseStorage for production deployment persistence
+- **Social Media Integration**: Admin panel for customizable social media links in header
+- **Banner Background**: Fixed banner image placement as background behind profile section
 
 The application follows a monorepo structure with shared schemas and types, enabling type-safe communication between frontend and backend components.
