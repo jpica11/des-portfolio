@@ -660,10 +660,10 @@ const SiteSettings = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5" />
-              Banner Image
+              Profile Section Background
             </CardTitle>
             <CardDescription>
-              Manage your banner image. You can crop and position images after uploading.
+              Manage the background image that appears behind your profile picture and intro text.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -671,12 +671,12 @@ const SiteSettings = () => {
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Upload className="h-4 w-4 text-primary" />
-                <Label className="text-base font-medium">Banner Image</Label>
+                <Label className="text-base font-medium">Background Image</Label>
               </div>
               
               {/* Current Banner Image */}
               <div>
-                <Label className="text-sm font-medium">Current Banner Image</Label>
+                <Label className="text-sm font-medium">Current Background Image</Label>
                 <div className="mt-2 flex items-center gap-4">
                   <div className="w-32 h-18 bg-secondary/20 border-2 border-primary/20 flex items-center justify-center overflow-hidden rounded-lg">
                     {bannerImage?.value ? (
@@ -686,7 +686,7 @@ const SiteSettings = () => {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="text-sm text-primary/60 font-bold">No Banner</div>
+                      <div className="text-sm text-primary/60 font-bold">No Background</div>
                     )}
                   </div>
                   {bannerImage?.value && (
@@ -706,7 +706,7 @@ const SiteSettings = () => {
               {/* Upload New Banner Image */}
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="bannerFileInput">Upload New Banner Image</Label>
+                  <Label htmlFor="bannerFileInput">Upload New Background Image</Label>
                   <div className="mt-2 space-y-3">
                     <Input
                       ref={bannerFileInputRef}
@@ -723,7 +723,7 @@ const SiteSettings = () => {
                       className="w-full"
                     >
                       <Upload className="h-4 w-4 mr-2" />
-                      Choose Banner Image
+                      Choose Background Image
                     </Button>
                   </div>
                 </div>
@@ -732,7 +732,7 @@ const SiteSettings = () => {
                 {bannerPreviewUrl && showBannerCrop && (
                   <div className="space-y-4">
                     <div className="border rounded-lg p-4">
-                      <Label className="text-sm font-medium">Crop Banner Image</Label>
+                      <Label className="text-sm font-medium">Crop Background Image</Label>
                       <div className="mt-2 max-w-2xl mx-auto">
                         <ReactCrop
                           crop={bannerCrop}

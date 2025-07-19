@@ -29,9 +29,18 @@ const Home = () => {
 
   return (
     <>
-      {/* Profile Picture Section */}
-      <section className="bg-gradient-to-b from-primary/5 to-white py-12 md:py-16">
-        <div className="container mx-auto px-6">
+      {/* Profile Picture Section with Banner Background */}
+      <section 
+        className="py-12 md:py-16 relative overflow-hidden"
+        style={bannerImage?.value ? {
+          backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)), url(${bannerImage.value})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        } : {
+          background: 'linear-gradient(to bottom, rgb(59 130 246 / 0.05), white)'
+        }}
+      >
+        <div className="container mx-auto px-6 relative z-10">
           <div className="flex flex-col items-center text-center">
             <div className="mb-6">
               <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-secondary/20 border-4 border-primary/20 flex items-center justify-center overflow-hidden">
@@ -58,15 +67,8 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Banner Section */}
-      <section 
-        className="bg-primary text-white py-16 md:py-24 relative overflow-hidden"
-        style={bannerImage?.value ? {
-          backgroundImage: `linear-gradient(rgba(0, 31, 63, 0.8), rgba(0, 31, 63, 0.8)), url(${bannerImage.value})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        } : {}}
-      >
+      {/* Research Excellence Section */}
+      <section className="bg-primary text-white py-16 md:py-24 relative overflow-hidden">
         <div className="container mx-auto px-6 relative z-10">
           <div className="flex flex-col md:flex-row items-center">
             <div className="md:w-1/2 mb-8 md:mb-0">
