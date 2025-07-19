@@ -479,6 +479,31 @@ These resources are regularly updated to reflect the latest developments in the 
     
     return content[pageId as keyof typeof content] || "# Page Content\n\nAdd your content here.";
   }
+
+  // Social media settings API
+  app.get("/api/site-settings/social_media_links", async (req, res) => {
+    try {
+      const setting = await storage.getSiteSetting("social_media_links");
+      res.json({ 
+        key: "social_media_links", 
+        value: setting ? setting.setting_value : null 
+      });
+    } catch (error) {
+      console.error("Error fetching social media links:", error);
+      res.status(500).json({ message: "Failed to fetch social media links" });
+    }
+  });
+
+  app.put("/api/site-settings/social_media_links", isAdmin, async (req, res) => {
+    try {
+      const { setting_value } = req.body;
+      await storage.setSiteSetting("social_media_links", setting_value);
+      res.json({ message: "Social media links updated successfully" });
+    } catch (error) {
+      console.error("Error updating social media links:", error);
+      res.status(500).json({ message: "Failed to update social media links" });
+    }
+  });
   
   // Create HTTP server
   const httpServer = createServer(app);

@@ -6,10 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
-import { Upload, X, ImageIcon, RotateCw } from "lucide-react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Upload, X, ImageIcon, RotateCw, Twitter, Linkedin, Github } from "lucide-react";
 import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
+import { SocialMediaLinks, socialMediaSchema } from "@shared/schema";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 // Helper function to create a crop for images
 function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: number) {
@@ -27,6 +31,177 @@ function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: numbe
     mediaHeight
   );
 }
+
+// Social Media Settings Component
+const SocialMediaSettings = () => {
+  const { toast } = useToast();
+
+  // Fetch current social media links
+  const { data: socialLinksData, isLoading } = useQuery<{key: string, value: string | null}>({
+    queryKey: ["/api/site-settings/social_media_links"],
+  });
+
+  const currentLinks: SocialMediaLinks = socialLinksData?.value 
+    ? JSON.parse(socialLinksData.value) 
+    : {};
+
+  const form = useForm<SocialMediaLinks>({
+    resolver: zodResolver(socialMediaSchema),
+    defaultValues: {
+      twitter: currentLinks.twitter || "",
+      linkedin: currentLinks.linkedin || "",
+      github: currentLinks.github || "",
+      orcid: currentLinks.orcid || "",
+      researchgate: currentLinks.researchgate || "",
+      googlescholar: currentLinks.googlescholar || "",
+    },
+  });
+
+  const updateSocialLinksMutation = useMutation({
+    mutationFn: async (data: SocialMediaLinks) => {
+      const response = await apiRequest("PUT", "/api/site-settings/social_media_links", {
+        setting_value: JSON.stringify(data)
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Social media links updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/site-settings/social_media_links"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update social media links",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: SocialMediaLinks) => {
+    updateSocialLinksMutation.mutate(data);
+  };
+
+  if (isLoading) {
+    return <div>Loading social media settings...</div>;
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="twitter"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <Twitter className="h-4 w-4" />
+                  Twitter Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://twitter.com/username" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="linkedin"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <Linkedin className="h-4 w-4" />
+                  LinkedIn Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://linkedin.com/in/username" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="github"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <Github className="h-4 w-4" />
+                  GitHub Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://github.com/username" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="orcid"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <span className="text-xs font-bold border rounded px-1">OR</span>
+                  ORCID Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://orcid.org/0000-0000-0000-0000" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="researchgate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <span className="text-xs font-bold border rounded px-1">RG</span>
+                  ResearchGate Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://researchgate.net/profile/username" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="googlescholar"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <span className="text-xs font-bold border rounded px-1">GS</span>
+                  Google Scholar Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://scholar.google.com/citations?user=xxx" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        
+        <Button type="submit" disabled={updateSocialLinksMutation.isPending} className="w-full">
+          {updateSocialLinksMutation.isPending ? "Updating..." : "Update Social Media Links"}
+        </Button>
+      </form>
+    </Form>
+  );
+};
 
 const SiteSettings = () => {
   const { toast } = useToast();
@@ -640,6 +815,22 @@ const SiteSettings = () => {
                 Save Header Settings
               </Button>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Social Media Links Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5" />
+              Social Media Links
+            </CardTitle>
+            <CardDescription>
+              Manage your social media links that appear in the top header.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SocialMediaSettings />
           </CardContent>
         </Card>
 

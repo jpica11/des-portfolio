@@ -158,3 +158,15 @@ export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({
 
 export type InsertSiteSetting = z.infer<typeof insertSiteSettingSchema>;
 export type SiteSetting = typeof siteSettings.$inferSelect;
+
+// Social media schema for customizable social links
+export const socialMediaSchema = z.object({
+  twitter: z.string().url().optional().or(z.literal("")),
+  linkedin: z.string().url().optional().or(z.literal("")),
+  github: z.string().url().optional().or(z.literal("")),
+  orcid: z.string().url().optional().or(z.literal("")),
+  researchgate: z.string().url().optional().or(z.literal("")),
+  googlescholar: z.string().url().optional().or(z.literal("")),
+});
+
+export type SocialMediaLinks = z.infer<typeof socialMediaSchema>;
