@@ -553,4 +553,7 @@ The next decade will be crucial in translating laboratory discoveries into comme
   }
 }
 
-export const storage = new MemStorage();
+// Switch to database storage for persistent content
+import { DatabaseStorage } from "./dbStorage";
+
+export const storage = new DatabaseStorage();

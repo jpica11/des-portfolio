@@ -11,12 +11,17 @@ import {
   InsertContactForm,
   ChatMessage,
   InsertChatMessage,
+  SiteSetting,
+  PageContent,
+  InsertPageContent,
   users,
   publications,
   achievements,
   blogPosts,
   contactForm,
-  chatMessages
+  chatMessages,
+  siteSettings,
+  pageContent
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -57,8 +62,9 @@ export class DatabaseStorage implements IStorage {
       createTableIfMissing: true 
     });
     
-    // Seed admin users on startup
+    // Seed admin users and default content on startup
     this.seedAdminUsers().catch(console.error);
+    this.seedDefaultContent().catch(console.error);
   }
   
   // User operations
@@ -336,5 +342,91 @@ The semiconductor industry stands at a fascinating crossroads. The next decade w
         categories: ["Semiconductor Technology", "Future Trends", "Quantum Computing"]
       }
     ]);
+  }
+
+  // Site settings operations
+  async getSiteSetting(key: string): Promise<SiteSetting | undefined> {
+    const [setting] = await db.select().from(siteSettings).where(eq(siteSettings.setting_key, key));
+    return setting;
+  }
+
+  async setSiteSetting(key: string, value: string): Promise<SiteSetting> {
+    const existing = await this.getSiteSetting(key);
+    if (existing) {
+      const [updated] = await db
+        .update(siteSettings)
+        .set({ setting_value: value, updated_at: new Date() })
+        .where(eq(siteSettings.setting_key, key))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(siteSettings)
+        .values({ setting_key: key, setting_value: value })
+        .returning();
+      return created;
+    }
+  }
+
+  // Page content operations
+  async getPageContent(pageId: string): Promise<PageContent | undefined> {
+    try {
+      const [content] = await db.select().from(pageContent).where(eq(pageContent.id, pageId));
+      return content;
+    } catch (error) {
+      return undefined;
+    }
+  }
+
+  async setPageContent(pageId: string, content: InsertPageContent): Promise<PageContent> {
+    const existing = await this.getPageContent(pageId);
+    if (existing) {
+      const [updated] = await db
+        .update(pageContent)
+        .set({ ...content, updatedAt: new Date() })
+        .where(eq(pageContent.id, pageId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(pageContent)
+        .values({ ...content, id: pageId })
+        .returning();
+      return created;
+    }
+  }
+
+  // Seed default page content to ensure basic content exists
+  private async seedDefaultContent(): Promise<void> {
+    try {
+      // Check if home page content already exists
+      const homeContent = await this.getPageContent("home");
+      if (homeContent) {
+        return; // Content already exists
+      }
+
+      // Create default home page content
+      await this.setPageContent("home", {
+        id: "home",
+        title: "Welcome to Dennis Szymanski's Portfolio",
+        subtitle: "Material Science Researcher & Semiconductor Specialist",
+        content: `# Welcome to My Academic Portfolio
+
+I am Dennis Szymanski, a Material Science researcher specializing in semiconductor development and nanoscience. This website showcases my academic work, research contributions, and professional insights.
+
+## Research Focus
+- Advanced semiconductor materials
+- Nanoscale engineering
+- Material characterization techniques
+- Innovation in electronic materials
+
+Explore my work through the various sections of this site, including my research publications, academic resources, and professional blog.`,
+        metaDescription: "Dr. Dennis Szymanski's academic portfolio featuring material science research, semiconductor development, and nanoscience expertise.",
+        customFields: {}
+      });
+
+    } catch (error) {
+      console.error("Error seeding default content:", error);
+    }
   }
 }

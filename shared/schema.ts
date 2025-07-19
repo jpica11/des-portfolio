@@ -170,3 +170,21 @@ export const socialMediaSchema = z.object({
 });
 
 export type SocialMediaLinks = z.infer<typeof socialMediaSchema>;
+
+// Page content schema for dynamic page management
+export const pageContent = pgTable("page_content", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  subtitle: text("subtitle").default(""),
+  content: text("content").notNull(),
+  metaDescription: text("meta_description").default(""),
+  customFields: json("custom_fields").default({}),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertPageContentSchema = createInsertSchema(pageContent).omit({
+  updatedAt: true,
+});
+
+export type InsertPageContent = z.infer<typeof insertPageContentSchema>;
+export type PageContent = typeof pageContent.$inferSelect;
