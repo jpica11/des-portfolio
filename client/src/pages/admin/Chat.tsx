@@ -67,9 +67,11 @@ const AdminChat = () => {
   useEffect(() => {
     if (!user) return;
     
-    // Connection URL
+    // Build the WebSocket URL from the current page location so it works
+    // in both dev (port 3000) and production (same host as the page).
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/api/admin/chat?userId=${user.id}`;
+    const host = window.location.host; // includes port when non-standard
+    const wsUrl = `${protocol}//${host}/api/admin/chat?userId=${user.id}`;
     
     // Create WebSocket connection
     const ws = new WebSocket(wsUrl);

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Terraform
+terraform/
+*.tfvars
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# Dev files
+.git/
+.gitignore
+*.md
+.env
+.env.*
+
+# Uploads (served from S3 in production)
+uploads/
+
+# Misc
+.DS_Store
+*.log
+.kiro/

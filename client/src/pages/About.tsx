@@ -1,104 +1,162 @@
 import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
+import { GraduationCap, BookOpen, Mic2, Smile, Award } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 const About = () => {
   const { data: pageContent } = useQuery({
     queryKey: ["/api/page-content", "about"],
     queryFn: async () => {
       const res = await fetch("/api/page-content/about");
-      if (!res.ok) {
-        throw new Error("Failed to fetch page content");
-      }
+      if (!res.ok) throw new Error("Failed to fetch page content");
       return res.json();
     },
   });
 
+  const { data: profilePicture } = useQuery<{ key: string; value: string | null }>({
+    queryKey: ["/api/site-settings/profile_picture_url"],
+  });
+
+  const highlights = [
+    {
+      icon: <GraduationCap className="h-5 w-5" />,
+      title: "PhD in Materials Science",
+      desc: "Deep expertise in the science of matter — from semiconductors to nanomaterials.",
+    },
+    {
+      icon: <BookOpen className="h-5 w-5" />,
+      title: "Published Children's Author",
+      desc: "Books that nurture curiosity, confidence, and a love of learning in young readers.",
+    },
+    {
+      icon: <Mic2 className="h-5 w-5" />,
+      title: "Overcoming a Stutter",
+      desc: "A personal journey turned into a platform for helping others find and use their voice.",
+    },
+    {
+      icon: <Smile className="h-5 w-5" />,
+      title: "Positivity Advocate",
+      desc: "Short-form content and long-form writing rooted in optimism, resilience, and growth.",
+    },
+  ];
+
   return (
-    <section id="about" className="py-16 md:py-24 bg-white">
-      <div className="container mx-auto px-6">
-        <h2 className="text-3xl font-bold font-serif text-primary mb-12 text-center">
-          {pageContent?.title || "About Me"}
-        </h2>
-        
-        <div className="flex flex-col md:flex-row gap-12 items-start">
-          <div className="md:w-1/3">
-            <div className="bg-background p-6 rounded-lg shadow-md">
-              <img 
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80" 
-                alt="Dr. Dennis Szymanski" 
-                className="rounded-lg shadow-sm w-full mb-6"
-                width="400"
-                height="400"
-              />
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-primary font-semibold mb-1">Position</h3>
-                  <p>Senior Researcher, Material Science Department</p>
+    <>
+      {/* ── Page header ── */}
+      <section className="hero-gradient py-20 md:py-28">
+        <div className="container mx-auto px-4 sm:px-6 text-center">
+          <p className="section-label text-primary mb-3">The Person Behind the Work</p>
+          <h1 className="text-4xl md:text-5xl font-bold font-serif text-white mb-4">
+            {pageContent?.title || "About Dr. Denny Eddie"}
+          </h1>
+          <p className="text-white/70 text-lg max-w-xl mx-auto">
+            Scientist. Author. Storyteller. Advocate.
+          </p>
+        </div>
+      </section>
+
+      {/* ── Bio section ── */}
+      <section className="py-20 bg-background">
+        <div className="container mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-start">
+            {/* Sidebar */}
+            <div className="lg:col-span-2">
+              <div className="card-base overflow-hidden sticky top-24">
+                {/* Photo */}
+                <div className="aspect-square bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center">
+                  {profilePicture?.value ? (
+                    <img
+                      src={profilePicture.value}
+                      alt="Dr. Denny Eddie"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-7xl font-bold font-serif text-primary/30">DE</span>
+                  )}
                 </div>
-                <div>
-                  <h3 className="text-primary font-semibold mb-1">Education</h3>
-                  <p>PhD in Material Science, Stanford University</p>
-                  <p>MSc in Nanoscience, MIT</p>
-                  <p>BSc in Physics, University of Michigan</p>
-                </div>
-                <div>
-                  <h3 className="text-primary font-semibold mb-1">Specialization</h3>
-                  <p>Semiconductor Development</p>
-                  <p>Nanomaterials</p>
-                  <p>Advanced Material Characterization</p>
+
+                {/* Quick facts */}
+                <div className="p-6 space-y-4">
+                  <div>
+                    <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground mb-1">
+                      Education
+                    </p>
+                    <p className="font-semibold text-secondary">PhD, Materials Science</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground mb-1">
+                      Focus Areas
+                    </p>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {["Positivity", "Stuttering", "Children's Books", "Science"].map((t) => (
+                        <span key={t} className="tag">{t}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <Button asChild className="w-full bg-primary hover:bg-primary/90 rounded-full mt-2">
+                    <Link href="/contact">Get in Touch</Link>
+                  </Button>
                 </div>
               </div>
             </div>
-          </div>
-          
-          <div className="md:w-2/3">
-            <div className="prose max-w-none">
-              <h3 className="text-2xl font-serif text-secondary mb-6">Professional Biography</h3>
-              <p className="mb-6 text-lg leading-relaxed">
-                Dr. Dennis Szymanski is a distinguished researcher in the field of Material Science with over 15 years of expertise in semiconductor development and nanoscience. His work bridges the gap between theoretical material physics and practical applications in the technology industry.
-              </p>
-              <p className="mb-6 text-lg leading-relaxed">
-                After completing his PhD at Stanford University with a focus on novel semiconductor materials, Dennis joined the Advanced Materials Research Laboratory where he has led multiple groundbreaking projects that have resulted in patented technologies now used in commercial applications.
-              </p>
-              <p className="mb-6 text-lg leading-relaxed">
-                His research interests include quantum dot applications in computing, thin-film semiconductor technology, and the development of sustainable materials for next-generation electronic devices. Dennis has published extensively in high-impact journals and regularly collaborates with industry partners to translate research findings into practical applications.
-              </p>
-              
-              <div className="mt-10">
-                <h3 className="text-2xl font-serif text-secondary mb-6">Research Focus</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-background p-6 rounded-lg shadow-sm">
-                    <h4 className="font-semibold text-primary mb-3">Semiconductor Development</h4>
-                    <p>Advancing the design and fabrication of novel semiconductor materials for enhanced electronic performance and energy efficiency.</p>
-                  </div>
-                  <div className="bg-background p-6 rounded-lg shadow-sm">
-                    <h4 className="font-semibold text-primary mb-3">Nanoscience Applications</h4>
-                    <p>Investigating nanoscale materials and their properties for applications in electronics, medicine, and sustainable energy.</p>
-                  </div>
-                  <div className="bg-background p-6 rounded-lg shadow-sm">
-                    <h4 className="font-semibold text-primary mb-3">Material Characterization</h4>
-                    <p>Developing and applying advanced techniques for analyzing material properties at atomic and molecular levels.</p>
-                  </div>
-                  <div className="bg-background p-6 rounded-lg shadow-sm">
-                    <h4 className="font-semibold text-primary mb-3">Sustainable Materials</h4>
-                    <p>Researching eco-friendly alternatives to traditional semiconductor materials with reduced environmental impact.</p>
-                  </div>
+
+            {/* Main bio */}
+            <div className="lg:col-span-3 space-y-8">
+              <div>
+                <p className="section-label">Biography</p>
+                <h2 className="section-title mb-6">
+                  A Life Built on Curiosity &amp; Courage
+                </h2>
+                <div className="space-y-5 text-muted-foreground leading-relaxed text-[1.05rem]">
+                  <p>
+                    Dr. Denny Eddie holds a PhD in Materials Science and has spent years at the intersection of rigorous research and human storytelling. But his most important work isn't in a lab — it's in the lives he touches through his writing, speaking, and content.
+                  </p>
+                  <p>
+                    Growing up with a stutter, Denny learned early that the path to confidence isn't silence — it's speaking anyway. That lesson became the foundation of everything he creates: books for children that celebrate being different, blog posts that reframe struggle as strength, and short-form content that delivers a daily dose of genuine positivity.
+                  </p>
+                  <p>
+                    As a published children's author, Denny writes stories that help young readers see themselves as capable, curious, and worthy of being heard. His science background gives his work a grounded, thoughtful quality that sets it apart from generic self-help.
+                  </p>
+                </div>
+              </div>
+
+              {/* Highlights grid */}
+              <div>
+                <p className="section-label mt-10 mb-5">What Drives the Work</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {highlights.map((h) => (
+                    <div
+                      key={h.title}
+                      className="card-base p-5 flex gap-4 items-start card-hover"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-orange-50 text-primary flex items-center justify-center shrink-0">
+                        {h.icon}
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-secondary mb-1 text-sm">{h.title}</h4>
+                        <p className="text-muted-foreground text-sm leading-relaxed">{h.desc}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
         </div>
-        
-        {/* Dynamic Content Section */}
-        {pageContent?.content && (
-          <div className="mt-16 pt-16 border-t border-gray-200">
-            <div className="prose prose-lg max-w-none">
+      </section>
+
+      {/* ── Dynamic CMS content ── */}
+      {pageContent?.content && (
+        <section className="py-16 bg-[hsl(33,100%,97%)]">
+          <div className="container mx-auto px-4 sm:px-6">
+            <div className="prose prose-lg max-w-3xl mx-auto">
               <ReactMarkdown>{pageContent.content}</ReactMarkdown>
             </div>
           </div>
-        )}
-      </div>
-    </section>
+        </section>
+      )}
+    </>
   );
 };
 

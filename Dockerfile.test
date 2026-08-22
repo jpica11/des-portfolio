@@ -1,0 +1,28 @@
+# Dockerfile for running integration tests
+# Does NOT build the production bundle - just runs tests
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies needed for native modules and healthchecks
+RUN apk add --no-cache python3 make g++ wget
+
+# Copy package files first for better layer caching
+COPY package.json package-lock.json ./
+
+# Install ALL dependencies (including devDependencies)
+RUN npm ci
+
+# Copy source code
+COPY . .
+
+# Create uploads directory for file upload tests
+RUN mkdir -p /app/uploads
+
+# Expose port for the test server
+EXPOSE 5000
+
+# Default command runs the development server for API testing
+# Override this with the test command when running the test-runner service
+CMD ["npm", "run", "dev"]

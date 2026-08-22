@@ -1,0 +1,33 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to version control.
+
+aws_region   = "us-east-1"
+project_name = "portfolio"
+environment  = "production"
+
+# ── DNS ───────────────────────────────────────────────────────────────────────
+# The hosted zone for this domain must already exist in Route 53.
+domain_name = "example.com"
+subdomain   = "www"   # Set to "" to use the apex domain
+
+# ── Database ──────────────────────────────────────────────────────────────────
+db_instance_class    = "db.t3.micro"
+db_name              = "portfolio"
+db_username          = "portfolio_admin"
+db_password          = "CHANGE_ME_use_a_strong_password"
+db_allocated_storage = 20
+
+# ── Session ───────────────────────────────────────────────────────────────────
+# Generate with: openssl rand -hex 32
+session_secret = "CHANGE_ME_generate_a_random_secret"
+
+# ── Compute ───────────────────────────────────────────────────────────────────
+app_cpu           = 512
+app_memory        = 1024
+app_desired_count = 1
+
+# ── Email ─────────────────────────────────────────────────────────────────────
+# Email address to receive contact form notifications
+notification_email  = "admin@example.com"
+# Prefix for sender address (creates noreply@example.com)
+sender_email_prefix = "noreply"

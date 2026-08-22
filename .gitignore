@@ -4,3 +4,14 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+.env
+terraform.tfvars
+data/
+coverage/
+uploads/
+
+# Terraform state/plan — contain resolved resource secrets, never commit
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/tfplan
+terraform/.terraform/

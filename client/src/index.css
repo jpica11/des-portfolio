@@ -4,78 +4,59 @@
 
 @layer base {
   :root {
-    --background: 210 33% 98%;
-    --foreground: 0 0% 20%; /* Darker for better visibility */
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 45%;
+    --background: 0 0% 100%;
+    --foreground: 224 20% 14%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 20%; /* Darker for better visibility */
+    --popover-foreground: 224 20% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 20%; /* Darker for better visibility */
-    --border: 240 6% 90%;
-    --input: 240 6% 90%;
-    
-    /* Custom brand colors */
-    --primary: 210 100% 13%; /* #001F3F (navy) */
+    --card-foreground: 224 20% 14%;
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+
+    /* Brand palette — warm, optimistic, content-creator feel */
+    --primary: 24 95% 48%;          /* #F57C00 warm amber-orange */
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 29% 25%; /* #2C3E50 (slate) */
+    --secondary: 224 20% 14%;       /* #1A1F2E deep navy */
     --secondary-foreground: 0 0% 100%;
-    --accent: 210 100% 43%; /* #0074D9 (bright blue) */
+    --accent: 24 95% 48%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --ring: 210 100% 43%;
-    --radius: 0.5rem;
-    
-    /* Background */
-    --background-page: 0 0% 98%; /* #F8F9FA (light grey) */
-    
-    /* Text */
-    --text-color: 0 0% 20%; /* #333333 (dark grey) */
-    
-    /* Chart colors */
-    --chart-1: 210 100% 43%;
-    --chart-2: 210 100% 13%;
-    --chart-3: 210 29% 25%;
-    --chart-4: 0 0% 20%;
-    --chart-5: 0 0% 60%;
+    --ring: 24 95% 48%;
+    --radius: 0.625rem;
+
+    /* Extended palette */
+    --warm-50: 33 100% 97%;
+    --warm-100: 33 100% 93%;
+    --warm-500: 24 95% 48%;
+    --warm-600: 20 90% 42%;
+    --navy: 224 20% 14%;
+    --navy-light: 224 20% 20%;
+    --surface: 33 50% 98%;
   }
 
   .dark {
-    --background: 240 10% 4%;
-    --foreground: 0 0% 98%;
-    --muted: 240 4% 16%;
-    --muted-foreground: 240 5% 65%;
-    --popover: 240 10% 4%;
-    --popover-foreground: 0 0% 98%;
-    --card: 240 10% 4%;
-    --card-foreground: 0 0% 98%;
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    
-    /* Custom brand colors - dark mode */
-    --primary: 210 100% 18%;
+    --background: 224 20% 8%;
+    --foreground: 0 0% 95%;
+    --muted: 224 14% 14%;
+    --muted-foreground: 220 9% 60%;
+    --popover: 224 20% 10%;
+    --popover-foreground: 0 0% 95%;
+    --card: 224 20% 11%;
+    --card-foreground: 0 0% 95%;
+    --border: 224 14% 18%;
+    --input: 224 14% 18%;
+    --primary: 24 95% 55%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 29% 30%;
-    --secondary-foreground: 0 0% 100%;
-    --accent: 210 100% 50%;
+    --secondary: 224 20% 20%;
+    --secondary-foreground: 0 0% 95%;
+    --accent: 24 95% 55%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 63% 31%;
+    --destructive: 0 63% 40%;
     --destructive-foreground: 0 0% 98%;
-    --ring: 210 100% 50%;
-    
-    /* Background */
-    --background-page: 240 10% 4%;
-    
-    /* Text */
-    --text-color: 0 0% 90%;
-    
-    /* Chart colors */
-    --chart-1: 210 100% 50%;
-    --chart-2: 210 100% 18%;
-    --chart-3: 210 29% 30%;
-    --chart-4: 0 0% 90%;
-    --chart-5: 0 0% 70%;
+    --ring: 24 95% 55%;
   }
 }
 
@@ -85,56 +66,99 @@
   }
 
   html {
-    font-family: 'Source Sans Pro', sans-serif;
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Source Sans Pro', sans-serif;
-    color: hsl(var(--text-color));
-    background-color: hsl(var(--background-page));
+    font-family: 'Source Sans Pro', 'Inter', system-ui, sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Merriweather', serif;
-    @apply font-serif font-bold;
+    font-family: 'Merriweather', Georgia, serif;
+    @apply font-bold tracking-tight;
   }
 
   p {
     @apply leading-relaxed;
   }
+
+  img {
+    @apply max-w-full;
+  }
 }
 
 @layer components {
+  /* ── Navigation ── */
   .nav-link {
-    @apply relative text-secondary hover:text-accent font-medium transition duration-300;
+    @apply relative text-white/80 hover:text-white font-medium transition-colors duration-200 text-sm tracking-wide;
+  }
+
+  .nav-link.active {
+    @apply text-white;
   }
 
   .nav-link::after {
     content: '';
-    @apply absolute w-0 h-0.5 bg-accent bottom-[-4px] left-0 transition-all duration-300;
+    @apply absolute w-0 h-0.5 bg-primary bottom-[-3px] left-0 transition-all duration-300;
   }
 
-  .nav-link:hover::after, .nav-link.active::after {
+  .nav-link:hover::after,
+  .nav-link.active::after {
     @apply w-full;
   }
 
-  .publication-card {
-    @apply transition-all duration-300;
-  }
-  
-  .publication-card:hover {
-    transform: translateY(-3px);
-    @apply shadow-lg;
+  /* ── Cards ── */
+  .card-hover {
+    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl;
   }
 
-  /* Ensure button text is always visible */
-  .btn-outline {
-    @apply border border-input bg-background text-gray-900 hover:bg-accent hover:text-accent-foreground;
+  .card-base {
+    @apply bg-white rounded-2xl shadow-sm border border-border overflow-hidden;
   }
-  
-  .btn-ghost {
-    @apply text-gray-900 hover:bg-accent hover:text-accent-foreground;
+
+  /* ── Section headings ── */
+  .section-label {
+    @apply text-xs font-bold tracking-widest uppercase text-primary mb-2;
+  }
+
+  .section-title {
+    @apply text-3xl md:text-4xl font-bold font-serif text-secondary;
+  }
+
+  /* ── Gradient text ── */
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary to-orange-400 bg-clip-text text-transparent;
+  }
+
+  /* ── Hero gradient ── */
+  .hero-gradient {
+    background: linear-gradient(135deg, hsl(224 20% 14%) 0%, hsl(224 20% 20%) 60%, hsl(24 60% 20%) 100%);
+  }
+
+  /* ── Tag / badge ── */
+  .tag {
+    @apply inline-block text-xs font-semibold px-3 py-1 rounded-full bg-orange-50 text-primary border border-orange-100;
+  }
+
+  /* ── Prose overrides ── */
+  .prose h1, .prose h2, .prose h3 {
+    font-family: 'Merriweather', Georgia, serif;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-muted;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary));
   }
 }

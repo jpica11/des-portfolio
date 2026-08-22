@@ -8,56 +8,72 @@ interface ProtectedRouteProps {
   children: ReactNode;
 }
 
+/**
+ * Guards admin routes using server-side session state.
+ *
+ * Authorization model:
+ *   - Authentication: verified by GET /api/user returning a 200 with a user object.
+ *   - Authorization: the user must have role === "admin".
+ *
+ * Any authenticated user without the admin role is redirected to /admin/login
+ * with a clear "not authorized" message. This mirrors the isAdmin middleware
+ * on the server so the client and server enforce the same rule.
+ *
+ * To grant a business user CMS access, set their role to "admin" in the database.
+ * If finer-grained roles are needed later (e.g. "editor" vs "admin"), add a
+ * separate role check here and a corresponding middleware on the server.
+ */
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  
-  // Fetch current user
-  const { data: user, isLoading, error, isError } = useQuery({
-    queryKey: ['/api/user'],
+
+  const { data: user, isLoading, isError } = useQuery({
+    queryKey: ["/api/user"],
     queryFn: async () => {
-      try {
-        const res = await apiRequest('GET', '/api/user');
-        if (!res.ok) {
-          throw new Error('Not authenticated');
-        }
-        return await res.json();
-      } catch (error) {
-        console.error("Authentication error:", error);
-        throw new Error('Authentication failed');
-      }
+      const res = await apiRequest("GET", "/api/user");
+      if (!res.ok) throw new Error("Not authenticated");
+      return res.json();
     },
-    retry: 1, // Only retry once
-    retryDelay: 500, // Wait 500ms between retries
+    retry: false,
+    staleTime: 30_000,
   });
-  
-  // Handle unauthorized access - redirect to login page
+
   useEffect(() => {
     if (isError) {
       toast({
-        title: "Authentication required",
-        description: "Please log in to access the admin area",
+        title: "Login required",
+        description: "Please log in to access the admin area.",
+        variant: "destructive",
+      });
+      navigate("/admin/login");
+      return;
+    }
+
+    // User is loaded but doesn't have the admin role
+    if (!isLoading && user && user.role !== "admin") {
+      toast({
+        title: "Access denied",
+        description: "You don't have permission to access this area.",
         variant: "destructive",
       });
       navigate("/admin/login");
     }
-  }, [isError, navigate, toast]);
-  
+  }, [isError, isLoading, user, navigate, toast]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="flex flex-col items-center">
-          <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin mb-4"></div>
-          <p>Loading administrator panel...</p>
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+          <p className="text-sm text-muted-foreground">Verifying access…</p>
         </div>
       </div>
     );
   }
-  
-  // If there's an error or no user, the useEffect will handle the redirect
-  if (isError || !user) return null;
-  
-  // User is authenticated, render children
+
+  // Render nothing while the redirect is in flight
+  if (isError || !user || user.role !== "admin") return null;
+
   return <>{children}</>;
 };
 

@@ -76,17 +76,17 @@ const AdminLogin = () => {
       }
       return await res.json();
     },
-    onSuccess: () => {
-      // Fetch user data to verify login was successful
-      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
-      
-      // Show success message and redirect
+    onSuccess: (userData) => {
+      // Seed the user cache directly from the login response so AdminLayout
+      // doesn't fire a redundant /api/user fetch before the session cookie
+      // is applied — which would cause a 401 redirect loop.
+      queryClient.setQueryData(['/api/user'], userData);
+
       toast({
         title: "Login successful",
         description: "Welcome to the admin console",
       });
-      
-      // Navigate to dashboard
+
       setLocation("/admin/dashboard");
     },
     onError: (error: Error) => {

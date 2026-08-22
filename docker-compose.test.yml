@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # PostgreSQL test database
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: portfolio-test-db
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: portfolio_test
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-test-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d portfolio_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - test-network
+
+  # Application service for running integration tests
+  app-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: portfolio-test-app
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgres://testuser:testpassword@postgres-test:5432/portfolio_test
+      SESSION_SECRET: test-session-secret-for-integration-tests
+      PORT: 5000
+    ports:
+      - "5001:5000"
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - test-network
+
+  # Test runner service
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: portfolio-test-runner
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgres://testuser:testpassword@postgres-test:5432/portfolio_test
+      SESSION_SECRET: test-session-secret-for-integration-tests
+      TEST_API_URL: http://app-test:5000
+    command: ["npm", "run", "test:integration"]
+    depends_on:
+      app-test:
+        condition: service_healthy
+    networks:
+      - test-network
+
+networks:
+  test-network:
+    driver: bridge
+
+volumes:
+  postgres-test-data:
