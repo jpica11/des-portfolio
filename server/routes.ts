@@ -4,54 +4,65 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
-import { contactFormSchema } from "@shared/schema";
-import { setupAuth, isAdmin } from "./auth";
+import { contactFormSchema, subscribeSchema } from "@shared/schema";
+import { setupAuth, isAdmin, contactLimiter } from "./auth";
 import { setupChatServer } from "./chat";
+import { uploadFile, deleteFile, isManagedFile, isS3Enabled } from "./s3";
+import {
+  sendContactNotification,
+  sendWelcomeEmail,
+  sendNewSubscriberNotification,
+  sendNewPostNotification,
+  isEmailConfigured,
+} from "./email";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Create uploads directory if it doesn't exist
-  const uploadsDir = path.join(process.cwd(), 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
+  // In development, serve the local /uploads directory as static files.
+  // In production, files are stored in S3 and served via CloudFront — no
+  // local static middleware is needed.
+  if (!isS3Enabled) {
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+    app.use('/uploads', express.static(uploadsDir));
   }
 
-  // Configure multer for file uploads
-  const storage_multer = multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, uploadsDir);
-    },
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      const fieldname = req.body.type || 'profile';
-      const filename = `${fieldname}-${Date.now()}${ext}`;
-      cb(null, filename);
-    }
-  });
-
+  // Use memory storage so multer hands us a Buffer we can forward to S3
+  // (or write to disk via the s3 helper in dev mode).
   const upload = multer({
-    storage: storage_multer,
+    storage: multer.memoryStorage(),
     limits: {
-      fileSize: 5 * 1024 * 1024, // 5MB limit
+      fileSize: 5 * 1024 * 1024, // 5 MB
     },
-    fileFilter: (req, file, cb) => {
+    fileFilter: (_req, file, cb) => {
       const allowedTypes = /jpeg|jpg|png|gif|webp/;
-      const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-      const mimetype = allowedTypes.test(file.mimetype);
-      
-      if (mimetype && extname) {
-        return cb(null, true);
+      const extOk = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+      const mimeOk = allowedTypes.test(file.mimetype);
+      if (mimeOk && extOk) {
+        cb(null, true);
       } else {
         cb(new Error('Only image files are allowed'));
       }
-    }
+    },
   });
-
-  // Serve uploaded files statically
-  app.use('/uploads', express.static(uploadsDir));
 
   // Setup authentication
   setupAuth(app);
-  
+
+  // Health check endpoint for ALB/ECS
+  app.get("/api/health", async (_req, res) => {
+    try {
+      // Verify database connectivity
+      await storage.getSiteSetting("health_check");
+      res.status(200).json({ status: "healthy", timestamp: new Date().toISOString() });
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      console.error("Health check failed:", errMsg);
+      res.status(503).json({ status: "unhealthy", error: errMsg });
+    }
+  });
+
   // Publication routes
   app.get("/api/publications", async (req, res) => {
     try {
@@ -142,18 +153,183 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Contact form route
-  app.post("/api/contact", async (req, res) => {
+  // Blog post image upload (admin only)
+  app.post("/api/upload-blog-image", isAdmin, upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      const ext = path.extname(req.file.originalname).toLowerCase() || '.jpg';
+      const filename = `blog-${Date.now()}${ext}`;
+      const imageUrl = await uploadFile(req.file.buffer, filename, req.file.mimetype);
+      res.json({ url: imageUrl });
+    } catch (error) {
+      console.error("Error uploading blog image:", error);
+      res.status(500).json({ message: "Failed to upload blog image" });
+    }
+  });
+
+  // Blog post management (admin only)
+  app.post("/api/admin/blog-posts", isAdmin, async (req, res) => {
+    try {
+      const { title, content, excerpt, imageUrl, date, categories, notifySubscribers } = req.body;
+      if (!title || !content || !excerpt || !imageUrl) {
+        return res.status(400).json({ message: "title, content, excerpt, and imageUrl are required" });
+      }
+
+      const blogPost = await storage.createBlogPost({
+        title,
+        content,
+        excerpt,
+        imageUrl,
+        date: date ? new Date(date) : new Date(),
+        categories: Array.isArray(categories) ? categories : [],
+      });
+
+      if (notifySubscribers) {
+        (async () => {
+          try {
+            const subscribers = await storage.getSubscribers();
+            const emails = subscribers.filter((s) => !s.unsubscribedAt).map((s) => s.email);
+            if (emails.length > 0) {
+              const result = await sendNewPostNotification(blogPost, emails);
+              console.log(`[blog] Notified subscribers: ${result.sent} sent, ${result.failed} failed`);
+            }
+          } catch (err) {
+            console.error("Failed to notify subscribers of new post:", err);
+          }
+        })();
+      }
+
+      res.status(201).json(blogPost);
+    } catch (error) {
+      console.error("Error creating blog post:", error);
+      res.status(500).json({ message: "Failed to create blog post" });
+    }
+  });
+
+  app.put("/api/admin/blog-posts/:id", isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid blog post ID" });
+      }
+
+      const { title, content, excerpt, imageUrl, date, categories } = req.body;
+      const blogPost = await storage.updateBlogPost(id, {
+        ...(title !== undefined && { title }),
+        ...(content !== undefined && { content }),
+        ...(excerpt !== undefined && { excerpt }),
+        ...(imageUrl !== undefined && { imageUrl }),
+        ...(date !== undefined && { date: new Date(date) }),
+        ...(categories !== undefined && { categories }),
+      });
+
+      if (!blogPost) {
+        return res.status(404).json({ message: "Blog post not found" });
+      }
+      res.json(blogPost);
+    } catch (error) {
+      console.error("Error updating blog post:", error);
+      res.status(500).json({ message: "Failed to update blog post" });
+    }
+  });
+
+  app.delete("/api/admin/blog-posts/:id", isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid blog post ID" });
+      }
+      await storage.deleteBlogPost(id);
+      res.json({ message: "Blog post deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting blog post:", error);
+      res.status(500).json({ message: "Failed to delete blog post" });
+    }
+  });
+
+  // Resource routes
+  app.get("/api/resources", async (req, res) => {
+    try {
+      const resources = await storage.getResources();
+      res.json(resources);
+    } catch (error) {
+      console.error("Error fetching resources:", error);
+      res.status(500).json({ message: "Failed to fetch resources" });
+    }
+  });
+
+  app.post("/api/admin/resources", isAdmin, async (req, res) => {
+    try {
+      const { category, name, description, url, tags } = req.body;
+      if (!category || !name || !description || !url) {
+        return res.status(400).json({ message: "category, name, description, and url are required" });
+      }
+      const resource = await storage.createResource({
+        category,
+        name,
+        description,
+        url,
+        tags: Array.isArray(tags) ? tags : [],
+      });
+      res.status(201).json(resource);
+    } catch (error) {
+      console.error("Error creating resource:", error);
+      res.status(500).json({ message: "Failed to create resource" });
+    }
+  });
+
+  app.put("/api/admin/resources/:id", isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid resource ID" });
+      }
+      const { category, name, description, url, tags } = req.body;
+      const resource = await storage.updateResource(id, {
+        ...(category !== undefined && { category }),
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+        ...(url !== undefined && { url }),
+        ...(tags !== undefined && { tags }),
+      });
+      if (!resource) {
+        return res.status(404).json({ message: "Resource not found" });
+      }
+      res.json(resource);
+    } catch (error) {
+      console.error("Error updating resource:", error);
+      res.status(500).json({ message: "Failed to update resource" });
+    }
+  });
+
+  app.delete("/api/admin/resources/:id", isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid resource ID" });
+      }
+      await storage.deleteResource(id);
+      res.json({ message: "Resource deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting resource:", error);
+      res.status(500).json({ message: "Failed to delete resource" });
+    }
+  });
+
+  // Contact form route — rate limited to prevent spam
+  app.post("/api/contact", contactLimiter, async (req, res) => {
     try {
       const validationResult = contactFormSchema.safeParse(req.body);
-      
+
       if (!validationResult.success) {
-        return res.status(400).json({ 
-          message: "Invalid form data", 
-          errors: validationResult.error.errors 
+        return res.status(400).json({
+          message: "Invalid form data",
+          errors: validationResult.error.errors
         });
       }
-      
+
       const contactFormData = validationResult.data;
       const entry = await storage.createContactFormEntry({
         name: contactFormData.name,
@@ -161,11 +337,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
         subject: contactFormData.subject,
         message: contactFormData.message
       });
-      
+
+      // Send email notification to admin (fire and forget)
+      sendContactNotification(contactFormData).catch((err) =>
+        console.error("Failed to send contact notification email:", err)
+      );
+
       res.status(201).json({ message: "Message sent successfully", id: entry.id });
     } catch (error) {
       console.error("Error processing contact form:", error);
       res.status(500).json({ message: "Failed to process contact form" });
+    }
+  });
+
+  // Newsletter subscription endpoint
+  app.post("/api/subscribe", contactLimiter, async (req, res) => {
+    try {
+      const validationResult = subscribeSchema.safeParse(req.body);
+
+      if (!validationResult.success) {
+        return res.status(400).json({
+          message: "Invalid email address",
+          errors: validationResult.error.errors
+        });
+      }
+
+      const { email } = validationResult.data;
+
+      // Check if already subscribed
+      const existing = await storage.getSubscriberByEmail(email);
+      if (existing) {
+        // Don't reveal if email exists for privacy, just return success
+        return res.status(200).json({ message: "Thanks for subscribing!" });
+      }
+
+      // Create new subscriber
+      await storage.createSubscriber({ email });
+
+      // Send welcome email to subscriber and notification to admin (fire and forget)
+      sendWelcomeEmail(email).catch((err) =>
+        console.error("Failed to send welcome email:", err)
+      );
+      sendNewSubscriberNotification(email).catch((err) =>
+        console.error("Failed to send new subscriber notification:", err)
+      );
+
+      res.status(201).json({ message: "Thanks for subscribing!" });
+    } catch (error) {
+      console.error("Error processing subscription:", error);
+      res.status(500).json({ message: "Failed to process subscription" });
+    }
+  });
+
+  // Admin subscribers endpoint
+  app.get("/api/admin/subscribers", isAdmin, async (req, res) => {
+    try {
+      const subscribers = await storage.getSubscribers();
+      res.json(subscribers);
+    } catch (error) {
+      console.error("Error fetching subscribers:", error);
+      res.status(500).json({ message: "Failed to fetch subscribers" });
+    }
+  });
+
+  app.delete("/api/admin/subscribers/:id", isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid subscriber ID" });
+      }
+
+      await storage.deleteSubscriber(id);
+      res.json({ message: "Subscriber removed" });
+    } catch (error) {
+      console.error("Error deleting subscriber:", error);
+      res.status(500).json({ message: "Failed to delete subscriber" });
     }
   });
 
@@ -199,7 +445,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Site settings routes
+  // Site settings routes — specific named keys must come BEFORE the wildcard :key route.
+
+  // Social media settings — registered before the generic wildcard route.
+  app.put("/api/site-settings/social_media_links", isAdmin, async (req, res) => {
+    try {
+      const { setting_value } = req.body;
+      if (!setting_value) {
+        return res.status(400).json({ message: "setting_value is required" });
+      }
+      await storage.setSiteSetting("social_media_links", setting_value);
+      res.json({ message: "Social media links updated successfully" });
+    } catch (error) {
+      console.error("Error updating social media links:", error);
+      res.status(500).json({ message: "Failed to update social media links" });
+    }
+  });
+
+  // Generic site settings GET — catches all other keys including social_media_links reads.
   app.get("/api/site-settings/:key", async (req, res) => {
     try {
       const value = await storage.getSiteSetting(req.params.key);
@@ -231,22 +494,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      // Delete old profile picture if it exists
-      const currentProfilePicture = await storage.getSiteSetting('profile_picture_url');
-      if (currentProfilePicture && currentProfilePicture.startsWith('/uploads/')) {
-        const oldFilePath = path.join(process.cwd(), currentProfilePicture);
-        if (fs.existsSync(oldFilePath)) {
-          fs.unlinkSync(oldFilePath);
-        }
+      // Delete the old profile picture if one exists
+      const currentValue = await storage.getSiteSetting('profile_picture_url');
+      if (currentValue && isManagedFile(currentValue)) {
+        await deleteFile(currentValue).catch(console.error);
       }
 
-      // Save new profile picture URL
-      const profilePictureUrl = `/uploads/${req.file.filename}`;
+      // Build a deterministic filename and upload
+      const ext = path.extname(req.file.originalname).toLowerCase() || '.jpg';
+      const filename = `profile-${Date.now()}${ext}`;
+      const profilePictureUrl = await uploadFile(req.file.buffer, filename, req.file.mimetype);
+
       await storage.setSiteSetting('profile_picture_url', profilePictureUrl);
-      
-      res.json({ 
+
+      res.json({
         message: "Profile picture uploaded successfully",
-        url: profilePictureUrl 
+        url: profilePictureUrl,
       });
     } catch (error) {
       console.error("Error uploading profile picture:", error);
@@ -257,14 +520,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete profile picture endpoint
   app.delete("/api/profile-picture", isAdmin, async (req, res) => {
     try {
-      const currentProfilePicture = await storage.getSiteSetting('profile_picture_url');
-      if (currentProfilePicture && currentProfilePicture.startsWith('/uploads/')) {
-        const filePath = path.join(process.cwd(), currentProfilePicture);
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
+      const currentValue = await storage.getSiteSetting('profile_picture_url');
+      if (currentValue && isManagedFile(currentValue)) {
+        await deleteFile(currentValue).catch(console.error);
       }
-      
       await storage.setSiteSetting('profile_picture_url', '');
       res.json({ message: "Profile picture removed successfully" });
     } catch (error) {
@@ -280,22 +539,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      // Delete old banner image if it exists
-      const currentBannerImage = await storage.getSiteSetting('banner_image_url');
-      if (currentBannerImage && currentBannerImage.startsWith('/uploads/')) {
-        const oldFilePath = path.join(process.cwd(), currentBannerImage);
-        if (fs.existsSync(oldFilePath)) {
-          fs.unlinkSync(oldFilePath);
-        }
+      // Delete the old banner image if one exists
+      const currentValue = await storage.getSiteSetting('banner_image_url');
+      if (currentValue && isManagedFile(currentValue)) {
+        await deleteFile(currentValue).catch(console.error);
       }
 
-      // Save new banner image URL
-      const bannerImageUrl = `/uploads/${req.file.filename}`;
+      // Build a deterministic filename and upload
+      const ext = path.extname(req.file.originalname).toLowerCase() || '.jpg';
+      const filename = `banner-${Date.now()}${ext}`;
+      const bannerImageUrl = await uploadFile(req.file.buffer, filename, req.file.mimetype);
+
       await storage.setSiteSetting('banner_image_url', bannerImageUrl);
-      
-      res.json({ 
+
+      res.json({
         message: "Banner image uploaded successfully",
-        url: bannerImageUrl 
+        url: bannerImageUrl,
       });
     } catch (error) {
       console.error("Error uploading banner image:", error);
@@ -306,14 +565,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete banner image endpoint
   app.delete("/api/banner-image", isAdmin, async (req, res) => {
     try {
-      const currentBannerImage = await storage.getSiteSetting('banner_image_url');
-      if (currentBannerImage && currentBannerImage.startsWith('/uploads/')) {
-        const filePath = path.join(process.cwd(), currentBannerImage);
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
+      const currentValue = await storage.getSiteSetting('banner_image_url');
+      if (currentValue && isManagedFile(currentValue)) {
+        await deleteFile(currentValue).catch(console.error);
       }
-      
       await storage.setSiteSetting('banner_image_url', '');
       res.json({ message: "Banner image removed successfully" });
     } catch (error) {
@@ -379,7 +634,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/admin/page-content/:pageId", isAdmin, async (req, res) => {
     try {
       const { pageId } = req.params;
+
+      // Whitelist allowed page IDs to prevent arbitrary key injection
+      const allowedPages = ["home", "about", "blog", "resources", "contact"];
+      if (!allowedPages.includes(pageId)) {
+        return res.status(400).json({ message: "Invalid page ID" });
+      }
+
       const { title, subtitle, content, metaDescription, customFields } = req.body;
+
+      if (!title || typeof title !== "string") {
+        return res.status(400).json({ message: "title is required" });
+      }
+      if (!content || typeof content !== "string") {
+        return res.status(400).json({ message: "content is required" });
+      }
       
       const pageContent = {
         id: pageId,
@@ -401,110 +670,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   function getDefaultPageTitle(pageId: string): string {
     const titles = {
-      home: "Welcome to Dennis Szymanski's Portfolio",
-      about: "About Dr. Dennis Szymanski",
-      blog: "Academic Blog & Insights",
-      resources: "Research Resources & Tools",
+      home: "Welcome to Dr. Denny Eddie's Portfolio",
+      about: "About Dr. Denny Eddie",
+      blog: "The Blog",
+      resources: "Resources",
+      contact: "Connect",
     };
     return titles[pageId as keyof typeof titles] || "Page";
   }
 
   function getDefaultPageContent(pageId: string): string {
     const content = {
-      home: `# Welcome to My Academic Portfolio
+      home: `# Welcome to Dr. Denny Eddie's Portfolio
 
-I am Dennis Szymanski, a Material Science researcher specializing in semiconductor development and nanoscience. This website showcases my academic work, research contributions, and professional insights.
+Dr. Denny Eddie is a materials scientist, published children's author, and positivity advocate who turned overcoming a stutter into a platform for helping others find their voice.
 
-## Research Focus
-- Advanced semiconductor materials
-- Nanoscale engineering
-- Material characterization techniques
-- Innovation in electronic materials
+Explore the site to read the blog, learn more on the About page, browse curated resources, or get in touch.`,
 
-Explore my work through the various sections of this site, including my research publications, academic resources, and professional blog.`,
-      
-      about: `# About Dr. Dennis Szymanski
+      about: `# About Dr. Denny Eddie
 
-## Academic Background
-Dr. Dennis Szymanski is a distinguished researcher in the field of Material Science, with a particular focus on semiconductor development and nanoscience applications.
+Scientist. Author. Storyteller. Advocate.
 
-## Research Interests
-- Advanced semiconductor materials
-- Nanoscale engineering and fabrication
-- Material characterization and analysis
-- Electronic materials innovation
+Dr. Denny Eddie holds a PhD in Materials Science and has spent years at the intersection of rigorous research and human storytelling. Growing up with a stutter, he learned early that the path to confidence isn't silence — it's speaking anyway, a lesson that became the foundation for his books, blog posts, and content.`,
 
-## Professional Experience
-[Add your professional experience here]
+      blog: `# The Blog
 
-## Education
-[Add your educational background here]
+Stories about science, positivity, and finding your voice.`,
 
-## Publications & Achievements
-[Add your notable publications and achievements here]`,
-      
-      blog: `# Academic Blog & Research Insights
+      resources: `# Resources
 
-Welcome to my academic blog where I share insights, research updates, and thoughts on the latest developments in materials science and semiconductor technology.
-
-## Recent Topics
-- Advances in nanoscale materials
-- Semiconductor fabrication techniques
-- Research methodologies and best practices
-- Industry trends and innovations
-
-Stay tuned for regular updates and in-depth analyses of cutting-edge research in materials science.`,
-      
-      resources: `# Research Resources & Academic Tools
-
-This page contains a curated collection of essential resources for materials science research, academic databases, and professional tools.
-
-## Research Databases
-- Material science journals and publications
-- Academic conference proceedings
-- Research collaboration platforms
-
-## Professional Tools
-- Simulation and modeling software
-- Data analysis tools
-- Laboratory equipment resources
-
-## Educational Resources
-- Course materials and curricula
-- Training programs and workshops
-- Professional development opportunities
-
-These resources are regularly updated to reflect the latest developments in the field.`
+A curated collection of links and tools, organized by topic.`,
     };
-    
+
     return content[pageId as keyof typeof content] || "# Page Content\n\nAdd your content here.";
   }
-
-  // Social media settings API
-  app.get("/api/site-settings/social_media_links", async (req, res) => {
-    try {
-      const setting = await storage.getSiteSetting("social_media_links");
-      res.json({ 
-        key: "social_media_links", 
-        value: setting ? setting.setting_value : null 
-      });
-    } catch (error) {
-      console.error("Error fetching social media links:", error);
-      res.status(500).json({ message: "Failed to fetch social media links" });
-    }
-  });
-
-  app.put("/api/site-settings/social_media_links", isAdmin, async (req, res) => {
-    try {
-      const { setting_value } = req.body;
-      await storage.setSiteSetting("social_media_links", setting_value);
-      res.json({ message: "Social media links updated successfully" });
-    } catch (error) {
-      console.error("Error updating social media links:", error);
-      res.status(500).json({ message: "Failed to update social media links" });
-    }
-  });
-  
   // Create HTTP server
   const httpServer = createServer(app);
   

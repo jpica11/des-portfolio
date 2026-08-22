@@ -7,10 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Upload, X, ImageIcon, RotateCw, Twitter, Linkedin, Github } from "lucide-react";
+import { Upload, X, ImageIcon, RotateCw, Youtube, Linkedin, Github, Instagram, Facebook } from "lucide-react";
 import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { SocialMediaLinks, socialMediaSchema } from "@shared/schema";
+import { TikTokIcon } from "@/lib/socialIcons";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -48,8 +49,11 @@ const SocialMediaSettings = () => {
   const form = useForm<SocialMediaLinks>({
     resolver: zodResolver(socialMediaSchema),
     defaultValues: {
-      twitter: currentLinks.twitter || "",
+      youtube: currentLinks.youtube || "",
+      tiktok: currentLinks.tiktok || "",
       linkedin: currentLinks.linkedin || "",
+      instagram: currentLinks.instagram || "",
+      facebook: currentLinks.facebook || "",
       github: currentLinks.github || "",
       orcid: currentLinks.orcid || "",
       researchgate: currentLinks.researchgate || "",
@@ -94,21 +98,38 @@ const SocialMediaSettings = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
             control={form.control}
-            name="twitter"
+            name="youtube"
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
-                  <Twitter className="h-4 w-4" />
-                  Twitter Profile URL
+                  <Youtube className="h-4 w-4" />
+                  YouTube Channel URL
                 </FormLabel>
                 <FormControl>
-                  <Input placeholder="https://twitter.com/username" {...field} />
+                  <Input placeholder="https://youtube.com/@channel" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          
+
+          <FormField
+            control={form.control}
+            name="tiktok"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <TikTokIcon className="h-4 w-4" />
+                  TikTok Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://tiktok.com/@username" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           <FormField
             control={form.control}
             name="linkedin"
@@ -125,7 +146,41 @@ const SocialMediaSettings = () => {
               </FormItem>
             )}
           />
-          
+
+          <FormField
+            control={form.control}
+            name="instagram"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <Instagram className="h-4 w-4" />
+                  Instagram Profile URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://instagram.com/username" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="facebook"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center gap-2">
+                  <Facebook className="h-4 w-4" />
+                  Facebook Page URL
+                </FormLabel>
+                <FormControl>
+                  <Input placeholder="https://facebook.com/username" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           <FormField
             control={form.control}
             name="github"

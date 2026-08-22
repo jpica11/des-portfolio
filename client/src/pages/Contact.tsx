@@ -4,35 +4,42 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { contactFormSchema, type ContactFormData } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
+import { Mail, Send } from "lucide-react";
+import { SocialMediaLinks } from "@shared/schema";
+import { getSocialIcon, sortSocialLinks } from "@/lib/socialIcons";
 
 const Contact = () => {
   const { data: pageContent } = useQuery({
     queryKey: ["/api/page-content", "contact"],
     queryFn: async () => {
       const res = await fetch("/api/page-content/contact");
-      if (!res.ok) {
-        throw new Error("Failed to fetch page content");
-      }
+      if (!res.ok) throw new Error("Failed to fetch page content");
       return res.json();
     },
   });
+
+  const { data: socialLinksData } = useQuery<{ key: string; value: string | null }>({
+    queryKey: ["/api/site-settings/social_media_links"],
+  });
+
+  const socialLinks: SocialMediaLinks = socialLinksData?.value
+    ? JSON.parse(socialLinksData.value)
+    : {};
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<ContactFormData>({
     resolver: zodResolver(contactFormSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      subject: "",
-      message: ""
-    }
+    defaultValues: { name: "", email: "", subject: "", message: "" },
   });
 
   const onSubmit = async (data: ContactFormData) => {
@@ -40,179 +47,204 @@ const Contact = () => {
     try {
       await apiRequest("POST", "/api/contact", data);
       toast({
-        title: "Message Sent",
-        description: "Thank you for your message. I'll get back to you soon.",
-        variant: "default",
+        title: "Message sent!",
+        description: "Thanks for reaching out — I'll get back to you soon.",
       });
       form.reset();
-    } catch (error) {
+    } catch {
       toast({
-        title: "Error",
-        description: "There was a problem sending your message. Please try again.",
+        title: "Something went wrong",
+        description: "Please try again or email directly.",
         variant: "destructive",
       });
-      console.error("Contact form error:", error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <section id="contact" className="py-16 md:py-24 bg-primary text-white">
-      <div className="container mx-auto px-6">
-        <h2 className="text-3xl font-bold font-serif mb-12 text-center">
-          {pageContent?.title || "Contact Me"}
-        </h2>
-        
-        <div className="flex flex-col lg:flex-row gap-12">
-          <div className="lg:w-1/2">
-            <div className="bg-white text-textColor rounded-lg shadow-lg p-8">
-              <h3 className="text-2xl font-serif text-primary mb-6">Get in Touch</h3>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-secondary">Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} className="w-full px-4 py-2" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium text-secondary">Email</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="email" className="w-full px-4 py-2" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <FormField
-                    control={form.control}
-                    name="subject"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-secondary">Subject</FormLabel>
-                        <FormControl>
-                          <Input {...field} className="w-full px-4 py-2" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="message"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-secondary">Message</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} rows={4} className="w-full px-4 py-2" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button 
-                    type="submit" 
-                    disabled={isSubmitting}
-                    className="w-full bg-accent hover:bg-primary text-white font-semibold py-3"
-                  >
-                    {isSubmitting ? "Sending..." : "Send Message"}
-                  </Button>
-                </form>
-              </Form>
-            </div>
-          </div>
-          
-          <div className="lg:w-1/2">
-            <div className="space-y-8">
-              <div>
-                <h3 className="text-2xl font-serif mb-6">Contact Information</h3>
-                <div className="space-y-4">
-                  <div className="flex items-start">
-                    <div className="flex-shrink-0 mt-1">
-                      <i className="fas fa-envelope text-accent"></i>
-                    </div>
-                    <div className="ml-4">
-                      <p className="font-medium">Email</p>
-                      <p>dennis.szymanski@example.edu</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="flex-shrink-0 mt-1">
-                      <i className="fas fa-phone-alt text-accent"></i>
-                    </div>
-                    <div className="ml-4">
-                      <p className="font-medium">Phone</p>
-                      <p>+1 (555) 123-4567</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="flex-shrink-0 mt-1">
-                      <i className="fas fa-map-marker-alt text-accent"></i>
-                    </div>
-                    <div className="ml-4">
-                      <p className="font-medium">Office</p>
-                      <p>Department of Material Science, Building 4, Room 301<br />
-                      University Research Park<br />
-                      Stanford, CA 94305</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div>
-                <h3 className="text-2xl font-serif mb-6">Research Opportunities</h3>
-                <p className="mb-4">I am always interested in collaborating with fellow researchers and industry partners on projects related to semiconductor technology and sustainable materials.</p>
-                <p>If you are a student interested in pursuing research in material science, please contact me with your research interests and background.</p>
-              </div>
-              
-              <div>
-                <h3 className="text-2xl font-serif mb-6">Connect</h3>
-                <div className="flex space-x-6">
-                  <a href="#" className="text-white hover:text-accent transition duration-300">
-                    <i className="fab fa-linkedin text-2xl"></i>
-                  </a>
-                  <a href="#" className="text-white hover:text-accent transition duration-300">
-                    <i className="fab fa-researchgate text-2xl"></i>
-                  </a>
-                  <a href="#" className="text-white hover:text-accent transition duration-300">
-                    <i className="fab fa-google text-2xl"></i>
-                  </a>
-                  <a href="#" className="text-white hover:text-accent transition duration-300">
-                    <i className="fab fa-twitter text-2xl"></i>
-                  </a>
-                  <a href="#" className="text-white hover:text-accent transition duration-300">
-                    <i className="fas fa-globe text-2xl"></i>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+    <>
+      {/* ── Header ── */}
+      <section className="hero-gradient py-20 md:py-24">
+        <div className="container mx-auto px-4 sm:px-6 text-center">
+          <p className="section-label text-primary mb-3">Let's Connect</p>
+          <h1 className="text-4xl md:text-5xl font-bold font-serif text-white mb-4">
+            {pageContent?.title || "Connect"}
+          </h1>
+          <p className="text-white/70 text-lg max-w-xl mx-auto">
+            Whether it's a collaboration, a speaking inquiry, or just a kind word — I'd love to hear from you.
+          </p>
         </div>
-        
-        {/* Dynamic Content Section */}
-        {pageContent?.content && (
-          <div className="mt-16 pt-16 border-t border-white/20">
-            <div className="prose prose-lg max-w-none text-white">
-              <ReactMarkdown>{pageContent.content}</ReactMarkdown>
+      </section>
+
+      <section className="py-20 bg-background">
+        <div className="container mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
+            {/* ── Form ── */}
+            <div className="lg:col-span-3">
+              <div className="card-base p-8">
+                <h2 className="text-2xl font-serif font-bold text-secondary mb-6">
+                  Send a Message
+                </h2>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-semibold text-secondary">Name</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="Your name"
+                                className="rounded-xl border-border focus:ring-primary/30"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-semibold text-secondary">Email</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="email"
+                                placeholder="your@email.com"
+                                className="rounded-xl border-border focus:ring-primary/30"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="subject"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-semibold text-secondary">Subject</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder="What's this about?"
+                              className="rounded-xl border-border focus:ring-primary/30"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="message"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-semibold text-secondary">Message</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              rows={5}
+                              placeholder="Tell me what's on your mind..."
+                              className="rounded-xl border-border focus:ring-primary/30 resize-none"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full bg-primary hover:bg-primary/90 text-white rounded-full py-3 font-semibold"
+                    >
+                      {isSubmitting ? (
+                        "Sending..."
+                      ) : (
+                        <>
+                          Send Message <Send className="ml-2 h-4 w-4" />
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </div>
+            </div>
+
+            {/* ── Sidebar ── */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Contact info */}
+              <div className="card-base p-7">
+                <h3 className="font-serif font-bold text-secondary text-xl mb-5">
+                  Contact Info
+                </h3>
+                <div className="space-y-4">
+                  <div className="flex items-start gap-4">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 text-primary flex items-center justify-center shrink-0">
+                      <Mail className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold tracking-widest uppercase text-muted-foreground mb-0.5">Email</p>
+                      <a
+                        href="mailto:hello@drdennyeddie.com"
+                        className="text-secondary hover:text-primary transition-colors font-medium"
+                      >
+                        hello@drdennyeddie.com
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Social */}
+              <div className="card-base p-7">
+                <h3 className="font-serif font-bold text-secondary text-xl mb-5">
+                  Follow Along
+                </h3>
+                <div className="flex gap-3">
+                  {sortSocialLinks(socialLinks || {}).map(([platform, url]) => (
+                    <a
+                      key={platform}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={platform}
+                      className="w-10 h-10 rounded-full bg-muted hover:bg-primary hover:text-white flex items-center justify-center transition-colors text-muted-foreground"
+                    >
+                      {getSocialIcon(platform)}
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              {/* Note */}
+              <div className="rounded-2xl bg-orange-50 border border-orange-100 p-6">
+                <p className="text-sm text-secondary/80 leading-relaxed">
+                  <span className="font-semibold text-primary">Collaboration welcome.</span>{" "}
+                  Whether you're a fellow author, educator, or someone who wants to share their story — reach out. Every message gets a personal reply.
+                </p>
+              </div>
             </div>
           </div>
-        )}
-      </div>
-    </section>
+
+          {/* Dynamic CMS content */}
+          {pageContent?.content && (
+            <div className="mt-16 pt-12 border-t border-border">
+              <div className="prose prose-lg max-w-3xl mx-auto">
+                <ReactMarkdown>{pageContent.content}</ReactMarkdown>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </>
   );
 };
 

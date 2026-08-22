@@ -1,14 +1,16 @@
 import { ReactNode, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { 
-  BarChart3, 
-  FileText, 
-  Inbox, 
-  LogOut, 
-  MessageCircle, 
-  Settings, 
-  User 
+import {
+  BarChart3,
+  BookOpen,
+  FileText,
+  Inbox,
+  Library,
+  LogOut,
+  MessageCircle,
+  Settings,
+  User
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -42,6 +44,8 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
       }
       return res.json();
     },
+    retry: false,        // Don't retry 401s — they're not transient
+    staleTime: 30_000,   // Reuse the cached user for 30s to avoid redundant fetches
   });
   
   // Handle unauthorized access - redirect to login page
@@ -61,6 +65,8 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
     { label: "Dashboard", icon: <BarChart3 className="h-5 w-5" />, href: "/admin/dashboard" },
     { label: "Messages", icon: <Inbox className="h-5 w-5" />, href: "/admin/messages" },
     { label: "Content", icon: <FileText className="h-5 w-5" />, href: "/admin/content" },
+    { label: "Blog Posts", icon: <BookOpen className="h-5 w-5" />, href: "/admin/blog-posts" },
+    { label: "Resources", icon: <Library className="h-5 w-5" />, href: "/admin/resources" },
     { label: "Chat", icon: <MessageCircle className="h-5 w-5" />, href: "/admin/chat" },
     { label: "Settings", icon: <Settings className="h-5 w-5" />, href: "/admin/settings" },
   ];

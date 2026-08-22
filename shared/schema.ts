@@ -1,29 +1,28 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar, json } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// User schema with role field for admin access
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
-  role: text("role").notNull().default("user"),
-  name: text("name"),
-  email: text("email"),
-  profile_picture_url: text("profile_picture_url"),
-  created_at: timestamp("created_at").defaultNow().notNull(),
-  last_login: timestamp("last_login"),
-});
+// ── User ────────────────────────────────────────────────────────────────────
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-  role: true,
-  name: true,
-  email: true,
-  created_at: true,
-  last_login: true,
-});
+export interface User {
+  id: number;
+  username: string;
+  password: string;
+  role: string;
+  name: string | null;
+  email: string | null;
+  profile_picture_url: string | null;
+  created_at: Date;
+  last_login: Date | null;
+}
+
+export interface InsertUser {
+  username: string;
+  password: string;
+  role?: string;
+  name?: string | null;
+  email?: string | null;
+  created_at?: Date;
+  last_login?: Date | null;
+}
 
 export const loginSchema = z.object({
   username: z.string().min(3, { message: "Username must be at least 3 characters" }),
@@ -33,7 +32,7 @@ export const loginSchema = z.object({
 export const passwordChangeSchema = z.object({
   currentPassword: z.string().min(6, { message: "Current password must be at least 6 characters" }),
   newPassword: z.string().min(6, { message: "New password must be at least 6 characters" })
-    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
       { message: "Password must contain at least one uppercase letter, one lowercase letter, and one number" }),
   confirmPassword: z.string().min(6, { message: "Confirm password must be at least 6 characters" }),
 }).refine((data) => data.newPassword === data.confirmPassword, {
@@ -41,78 +40,116 @@ export const passwordChangeSchema = z.object({
   path: ["confirmPassword"],
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// ── Publication ─────────────────────────────────────────────────────────────
 
-// Publication schema
-export const publications = pgTable("publications", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  abstract: text("abstract").notNull(),
-  journal: text("journal").notNull(),
-  volume: text("volume").notNull(),
-  pages: text("pages").notNull(),
-  year: integer("year").notNull(),
-  authors: text("authors").notNull(),
-  tags: text("tags").array().notNull(),
-  pdfUrl: text("pdf_url"),
-  citationUrl: text("citation_url"),
-  doiUrl: text("doi_url"),
-});
+export interface Publication {
+  id: number;
+  title: string;
+  abstract: string;
+  journal: string;
+  volume: string;
+  pages: string;
+  year: number;
+  authors: string;
+  tags: string[];
+  pdfUrl: string | null;
+  citationUrl: string | null;
+  doiUrl: string | null;
+}
 
-export const insertPublicationSchema = createInsertSchema(publications).omit({
-  id: true,
-});
+export interface InsertPublication {
+  title: string;
+  abstract: string;
+  journal: string;
+  volume: string;
+  pages: string;
+  year: number;
+  authors: string;
+  tags: string[];
+  pdfUrl?: string | null;
+  citationUrl?: string | null;
+  doiUrl?: string | null;
+}
 
-export type InsertPublication = z.infer<typeof insertPublicationSchema>;
-export type Publication = typeof publications.$inferSelect;
+// ── Achievement ─────────────────────────────────────────────────────────────
 
-// Achievement schema
-export const achievements = pgTable("achievements", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  year: integer("year").notNull(),
-  imageUrl: text("image_url").notNull(),
-  highlight: text("highlight").notNull(),
-  iconClass: text("icon_class").notNull(),
-});
+export interface Achievement {
+  id: number;
+  title: string;
+  description: string;
+  year: number;
+  imageUrl: string;
+  highlight: string;
+  iconClass: string;
+}
 
-export const insertAchievementSchema = createInsertSchema(achievements).omit({
-  id: true,
-});
+export interface InsertAchievement {
+  title: string;
+  description: string;
+  year: number;
+  imageUrl: string;
+  highlight: string;
+  iconClass: string;
+}
 
-export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
-export type Achievement = typeof achievements.$inferSelect;
+// ── Blog Post ───────────────────────────────────────────────────────────────
 
-// Blog post schema
-export const blogPosts = pgTable("blog_posts", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  content: text("content").notNull(),
-  excerpt: text("excerpt").notNull(),
-  imageUrl: text("image_url").notNull(),
-  date: timestamp("date").notNull(),
-  categories: text("categories").array().notNull(),
-});
+export interface BlogPost {
+  id: number;
+  title: string;
+  content: string;
+  excerpt: string;
+  imageUrl: string;
+  date: Date;
+  categories: string[];
+}
 
-export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
-  id: true,
-});
+export interface InsertBlogPost {
+  title: string;
+  content: string;
+  excerpt: string;
+  imageUrl: string;
+  date: Date;
+  categories: string[];
+}
 
-export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
-export type BlogPost = typeof blogPosts.$inferSelect;
+// ── Resource ────────────────────────────────────────────────────────────────
 
-// Contact form schema
-export const contactForm = pgTable("contact_form", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 100 }).notNull(),
-  email: varchar("email", { length: 100 }).notNull(),
-  subject: varchar("subject", { length: 200 }).notNull(),
-  message: text("message").notNull(),
-  date: timestamp("date").defaultNow().notNull(),
-  hasBeenRead: boolean("has_been_read").default(false).notNull(),
-});
+export interface Resource {
+  id: number;
+  category: string;
+  name: string;
+  description: string;
+  url: string;
+  tags: string[];
+}
+
+export interface InsertResource {
+  category: string;
+  name: string;
+  description: string;
+  url: string;
+  tags: string[];
+}
+
+// ── Contact Form ────────────────────────────────────────────────────────────
+
+export interface ContactFormEntry {
+  id: number;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  date: Date;
+  hasBeenRead: boolean;
+}
+
+export interface InsertContactForm {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
 
 export const contactFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters" }).max(100),
@@ -122,47 +159,81 @@ export const contactFormSchema = z.object({
 });
 
 export type ContactFormData = z.infer<typeof contactFormSchema>;
-export const insertContactFormSchema = createInsertSchema(contactForm).omit({ id: true, date: true, hasBeenRead: true });
-export type InsertContactForm = z.infer<typeof insertContactFormSchema>;
-export type ContactFormEntry = typeof contactForm.$inferSelect;
 
-// Chat message schema for admin chat
-export const chatMessages = pgTable("chat_messages", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  username: varchar("username", { length: 100 }).notNull().default('Unknown'),
-  message: text("message").notNull(),
-  timestamp: timestamp("timestamp").defaultNow().notNull(),
+// ── Subscriber ──────────────────────────────────────────────────────────────
+
+export interface Subscriber {
+  id: number;
+  email: string;
+  subscribedAt: Date;
+  confirmed: boolean;
+  unsubscribedAt: Date | null;
+}
+
+export interface InsertSubscriber {
+  email: string;
+}
+
+export const subscribeSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email address" }).max(255),
 });
 
-export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
-  id: true,
-  timestamp: true,
-});
+export type SubscribeData = z.infer<typeof subscribeSchema>;
 
-export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
-export type ChatMessage = typeof chatMessages.$inferSelect;
+// ── Chat Message ────────────────────────────────────────────────────────────
 
-// Site settings schema for profile picture and other site-wide settings
-export const siteSettings = pgTable("site_settings", {
-  id: serial("id").primaryKey(),
-  setting_key: text("setting_key").notNull().unique(),
-  setting_value: text("setting_value"),
-  updated_at: timestamp("updated_at").defaultNow().notNull(),
-});
+export interface ChatMessage {
+  id: number;
+  userId: number;
+  username: string;
+  message: string;
+  timestamp: Date;
+}
 
-export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({
-  id: true,
-  updated_at: true,
-});
+export interface InsertChatMessage {
+  userId: number;
+  username: string;
+  message: string;
+}
 
-export type InsertSiteSetting = z.infer<typeof insertSiteSettingSchema>;
-export type SiteSetting = typeof siteSettings.$inferSelect;
+// ── Site Settings ───────────────────────────────────────────────────────────
 
-// Social media schema for customizable social links
+export interface SiteSetting {
+  id: number;
+  setting_key: string;
+  setting_value: string | null;
+  updated_at: Date;
+}
+
+// ── Page Content ────────────────────────────────────────────────────────────
+
+export interface PageContent {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  content: string;
+  metaDescription: string | null;
+  customFields: Record<string, any>;
+  updatedAt: Date;
+}
+
+export interface InsertPageContent {
+  id: string;
+  title: string;
+  subtitle?: string;
+  content: string;
+  metaDescription?: string;
+  customFields?: Record<string, any>;
+}
+
+// ── Social Media ────────────────────────────────────────────────────────────
+
 export const socialMediaSchema = z.object({
-  twitter: z.string().url().optional().or(z.literal("")),
+  youtube: z.string().url().optional().or(z.literal("")),
+  tiktok: z.string().url().optional().or(z.literal("")),
   linkedin: z.string().url().optional().or(z.literal("")),
+  instagram: z.string().url().optional().or(z.literal("")),
+  facebook: z.string().url().optional().or(z.literal("")),
   github: z.string().url().optional().or(z.literal("")),
   orcid: z.string().url().optional().or(z.literal("")),
   researchgate: z.string().url().optional().or(z.literal("")),
@@ -170,21 +241,3 @@ export const socialMediaSchema = z.object({
 });
 
 export type SocialMediaLinks = z.infer<typeof socialMediaSchema>;
-
-// Page content schema for dynamic page management
-export const pageContent = pgTable("page_content", {
-  id: text("id").primaryKey(),
-  title: text("title").notNull(),
-  subtitle: text("subtitle").default(""),
-  content: text("content").notNull(),
-  metaDescription: text("meta_description").default(""),
-  customFields: json("custom_fields").default({}),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const insertPageContentSchema = createInsertSchema(pageContent).omit({
-  updatedAt: true,
-});
-
-export type InsertPageContent = z.infer<typeof insertPageContentSchema>;
-export type PageContent = typeof pageContent.$inferSelect;

@@ -1,13 +1,17 @@
+console.log("[DEBUG] App.tsx loading...");
 import { Route, Switch } from "wouter";
 
 // Public Pages
 import Layout from "@/components/Layout";
+console.log("[DEBUG] Layout imported");
 import Home from "@/pages/Home";
 import About from "@/pages/About";
 import Blog from "@/pages/Blog";
 import BlogPost from "@/pages/BlogPost";
 import Resources from "@/pages/Resources";
 import Contact from "@/pages/Contact";
+import Privacy from "@/pages/Privacy";
+import Terms from "@/pages/Terms";
 import NotFound from "@/pages/not-found";
 
 // Admin Pages
@@ -19,9 +23,13 @@ import AdminChat from "@/pages/admin/Chat";
 import AdminSettings from "@/pages/admin/Settings";
 import SiteSettings from "@/pages/admin/SiteSettings";
 import PageEditor from "@/pages/admin/PageEditor";
+import AdminBlogPosts from "@/pages/admin/BlogPosts";
+import BlogPostEditor from "@/pages/admin/BlogPostEditor";
+import AdminResources from "@/pages/admin/Resources";
 import ProtectedRoute from "@/components/admin/ProtectedRoute";
 
 function App() {
+  console.log("[DEBUG] App component rendering...");
   return (
     <Switch>
       {/* Admin Routes */}
@@ -56,20 +64,54 @@ function App() {
           <PageEditor />
         </ProtectedRoute>
       </Route>
-      
+      <Route path="/admin/blog-posts">
+        <ProtectedRoute>
+          <AdminBlogPosts />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/admin/blog-posts/new">
+        <ProtectedRoute>
+          <BlogPostEditor />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/admin/blog-posts/:id/edit">
+        <ProtectedRoute>
+          <BlogPostEditor />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/admin/resources">
+        <ProtectedRoute>
+          <AdminResources />
+        </ProtectedRoute>
+      </Route>
+
       {/* Public Site Routes */}
       <Route path="/">
-        <Layout>
-          <Switch>
-            <Route path="/" component={Home} />
-            <Route path="/blog" component={Blog} />
-            <Route path="/blog/:id" component={BlogPost} />
-            <Route path="/about" component={About} />
-            <Route path="/resources" component={Resources} />
-            <Route path="/contact" component={Contact} />
-            <Route component={NotFound} />
-          </Switch>
-        </Layout>
+        <Layout><Home /></Layout>
+      </Route>
+      <Route path="/blog">
+        <Layout><Blog /></Layout>
+      </Route>
+      <Route path="/blog/:id">
+        {(params) => <Layout><BlogPost /></Layout>}
+      </Route>
+      <Route path="/about">
+        <Layout><About /></Layout>
+      </Route>
+      <Route path="/resources">
+        <Layout><Resources /></Layout>
+      </Route>
+      <Route path="/contact">
+        <Layout><Contact /></Layout>
+      </Route>
+      <Route path="/privacy">
+        <Layout><Privacy /></Layout>
+      </Route>
+      <Route path="/terms">
+        <Layout><Terms /></Layout>
+      </Route>
+      <Route>
+        <Layout><NotFound /></Layout>
       </Route>
     </Switch>
   );

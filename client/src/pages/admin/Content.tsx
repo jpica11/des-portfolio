@@ -107,7 +107,7 @@ const AdminContent = () => {
                         </span>
                       </div>
                     </CardHeader>
-                    <CardContent className="pt-0">
+                    <CardContent className="pt-0 space-y-2">
                       <p className="text-sm text-muted-foreground mb-3">
                         {page.description}
                       </p>
@@ -117,6 +117,22 @@ const AdminContent = () => {
                           {page.id === 'contact' ? 'View Messages' : 'Edit Content'}
                         </Button>
                       </Link>
+                      {page.id === 'blog' && (
+                        <Link href="/admin/blog-posts">
+                          <Button variant="outline" size="sm" className="w-full">
+                            <BookOpen className="h-4 w-4 mr-2" />
+                            Manage Posts
+                          </Button>
+                        </Link>
+                      )}
+                      {page.id === 'resources' && (
+                        <Link href="/admin/resources">
+                          <Button variant="outline" size="sm" className="w-full">
+                            <Library className="h-4 w-4 mr-2" />
+                            Manage Resources
+                          </Button>
+                        </Link>
+                      )}
                     </CardContent>
                   </Card>
                 );
