@@ -28,6 +28,13 @@ resource "aws_lambda_function" "backend" {
   }
 
   tags = { Name = "${var.project_name}-backend-lambda" }
+
+  # Code is deployed directly by CI (`aws lambda update-function-code`), not
+  # by Terraform — ignore drift here so `plan`/`apply` don't try to overwrite
+  # the live deployment with whatever happens to be in a local dist/ build.
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 # Allow API Gateway to invoke the Lambda

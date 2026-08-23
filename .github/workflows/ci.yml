@@ -6,6 +6,18 @@ on:
       - main
       - develop
   workflow_dispatch:
+    inputs:
+      run_terraform:
+        description: 'Also run Terraform (plan, or apply if selected below)'
+        type: boolean
+        default: false
+      terraform_action:
+        description: 'Terraform action — only used if "run_terraform" is checked'
+        type: choice
+        options:
+          - plan
+          - apply
+        default: plan
 
 env:
   NODE_VERSION: '20'
@@ -138,3 +150,45 @@ jobs:
             --function-name portfolio-backend \
             --zip-file fileb://dist/lambda.zip \
             --publish
+
+  terraform:
+    name: Terraform (optional, manual only)
+    runs-on: ubuntu-latest
+    # Never runs on a normal push — only when someone manually dispatches
+    # this workflow with "Run Terraform" checked. State lives in S3
+    # (see terraform/main.tf backend block); this job never manages Lambda
+    # code (see the lifecycle.ignore_changes block in terraform/lambda.tf).
+    if: github.event_name == 'workflow_dispatch' && inputs.run_terraform == true
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: terraform
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.3"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Plan
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Terraform Apply
+        if: inputs.terraform_action == 'apply'
+        run: terraform apply -input=false -auto-approve -no-color tfplan
